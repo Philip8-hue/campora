@@ -12,18 +12,26 @@
     <link rel="stylesheet" href="campus-design.css">
     <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 </head>
-<body class="profile-page-body">
+<body class="profile-page-body social-shell dark-mode">
 
-    <main class="profile-page-container">
-        <a class="back-to-feed-btn auth-secondary" href="/">Back to feed</a>
-
-        <div class="profile-cover"></div>
+    <main class="profile-page-container timeline-profile timeline-section">
+        <header class="section-topbar public-profile-topbar">
+            <a class="auth-secondary" href="/">Back to feed</a>
+            <p>Student profile</p>
+        </header>
 
         <section class="social-profile-header">
+            <div class="profile-cover"></div>
             <div class="social-profile-picture-wrap">
                 <img id="socialProfilePicture"
                     src="/favicon.png"
                     alt="Student profile picture">
+            </div>
+
+            <div class="profile-actions">
+                <button type="button" id="editSocialProfileBtn" class="auth-secondary" hidden>Edit profile</button>
+                <button type="button" id="followProfileBtn" class="primary-button" hidden>Follow</button>
+                <a id="messageProfileLink" class="auth-secondary" hidden>Message</a>
             </div>
 
             <div class="social-profile-details">
@@ -38,18 +46,19 @@
                 </p>
             </div>
 
-            <button type="button" id="editSocialProfileBtn"
-                class="edit-social-profile-btn" hidden>
-                Edit Profile
-            </button>
         </section>
 
-        <button type="button" id="followProfileBtn" class="primary-button" hidden>Follow</button>
-        <a id="messageProfileLink" class="auth-secondary" hidden>Message</a>
-        <p id="profileCounts" class="campus-listing" aria-live="polite"></p>
+        <div id="profileCounts" class="social-profile-stats" aria-label="Profile activity" hidden>
+            <div><strong id="profileFollowingCount">0</strong><span>Following</span></div>
+            <div><strong id="profileFollowersCount">0</strong><span>Followers</span></div>
+            <div><strong id="profileLikesCount">0</strong><span>Likes</span></div>
+        </div>
         <p id="campus-status" role="alert" hidden></p>
-        <section aria-labelledby="profile-posts-title">
-            <h2 id="profile-posts-title">Posts</h2>
+        <section aria-label="Student posts">
+            <div class="section-switcher" role="group" aria-label="Profile posts">
+                <button type="button" data-public-profile-tab="posts" aria-pressed="true">Posts</button>
+                <button type="button" data-public-profile-tab="media" aria-pressed="false">Media</button>
+            </div>
             <div id="publicProfilePosts"></div>
         </section>
     </main>

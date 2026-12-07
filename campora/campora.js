@@ -952,10 +952,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let searchableData = [];
 
+    const exploreTabs = [...document.querySelectorAll("[data-explore-panel]")];
+    exploreTabs.forEach(button => button.addEventListener("click", () => {
+        for (const tab of exploreTabs) {
+            tab.setAttribute("aria-pressed", String(tab === button));
+            document.getElementById(tab.dataset.explorePanel).hidden = tab !== button;
+        }
+    }));
+    const exploreSearch = document.getElementById("exploreSearchForm");
+    exploreSearch.addEventListener("submit", event => {
+        event.preventDefault();
+        activeSearchFilter = "all";
+        searchFilterChips.forEach(chip => chip.classList.toggle("active", chip.dataset.filter === "all"));
+        searchInput.value = exploreSearch.elements.query.value;
+        switchTab("search");
+        searchInput.focus({ preventScroll: true });
+    });
+
     async function loadSearch() {
         const [posts, listings] = await Promise.all([campusApi("feed"), campusApi("listings")]);
         searchableData = [
-            ...posts.map(post => ({ type: "posts", name: post.text, subtitle: post.author, tag: "Post" })),
+            ...posts.map(post => ({ type: "posts", name: post.text || "Media post", subtitle: post.author, tag: "Post", href: "/?post=" + encodeURIComponent(post.id) })),
             ...[...document.querySelectorAll(".community-title")].map(title => ({ type: "communities", name: title.textContent, subtitle: "Anchor University", tag: "Community" })),
             ...listings.filter(listing => listing.kind === "opportunity").map(listing => ({ type: "opportunities", name: listing.title, subtitle: listing.details, tag: "Opportunity" }))
         ];
@@ -979,7 +996,8 @@ document.addEventListener("DOMContentLoaded", () => {
             return matchesType && matchesQuery;
         });
         filtered.unshift(...students.map(student => ({
-            student, name: student.name, subtitle: student.department || "Anchor University", tag: "Student"
+            student, name: student.name, subtitle: student.department || "Anchor University", tag: "Student",
+            href: "/profile.html?id=" + encodeURIComponent(student.id)
         })));
 
         searchGrid.replaceChildren();
@@ -999,8 +1017,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const card = document.createElement("div");
             card.className = "search-result-card";
             const content = document.createElement("div");
-            const title = document.createElement("strong");
+            const title = document.createElement(item.href ? "a" : "strong");
             title.textContent = item.name;
+            if (item.href) {
+                title.href = item.href;
+                title.className = "post-profile-link";
+            }
             const description = document.createElement("p");
             description.textContent = item.tag + " · " + item.subtitle;
             content.append(title, description);
@@ -1054,6 +1076,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let directorySignature = "";
     const chatRelationship = document.getElementById("chatRelationship");
     const studentSearch = document.querySelector(".messages-search-bar input");
+    document.getElementById("newMessageButton").addEventListener("click", () => studentSearch.focus());
     const messagesBox = document.querySelector(".messages-box");
     document.getElementById("chatBackButton").addEventListener("click", () => {
         peer = null;
@@ -1081,8 +1104,10 @@ document.addEventListener("DOMContentLoaded", () => {
         delete chatMessagesArea.dataset.messageSnapshot;
         messagesBox.classList.toggle("thread-open", Boolean(student));
         chatSendForm.hidden = !student?.canMessage;
-        document.getElementById("activeChatName").textContent = student?.name || "Choose a student";
-        document.getElementById("activeChatAvatar").textContent = student?.name[0] || "A";
+        document.getElementById("activeChatName").textContent = student?.name || "Choose a conversation";
+        document.getElementById("activeChatAvatar").textContent = student?.name[0] || "";
+        document.getElementById("activeChatAvatar").hidden = !student;
+        document.getElementById("activeChatHandle").textContent = student?.username ? "@" + student.username : "";
         if (!student) return;
         const message = document.createElement("p");
         message.textContent = student.followed && student.followsYou ? "You follow each other. Messaging is unlocked."
@@ -1192,7 +1217,8 @@ document.addEventListener("DOMContentLoaded", () => {
             query.length >= 2 ? campusApi("students?name=" + encodeURIComponent(query)) : []
         ]);
         if (version !== directoryVersion) return;
-        const students = [...new Map([...contacts, ...matches].map(student => [student.id, student])).values()];
+        const knownStudents = new Map(contacts.map(student => [student.id, student]));
+        const students = query.length >= 2 ? matches.map(student => knownStudents.get(student.id) || student) : contacts;
         if (requestedPeer && peer === requestedPeer && !students.some(student => student.id === peer)) {
             try {
                 const profile = await campusApi("profile?id=" + encodeURIComponent(peer));
@@ -1202,7 +1228,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (version === directoryVersion) peer = null;
             }
         }
-        const selected = students.find(student => student.id === peer);
+        const selected = students.find(student => student.id === peer) || knownStudents.get(peer);
         showRelationship(selected);
         const signature = JSON.stringify([peer, students, query]);
         if (directorySignature === signature) {
@@ -1221,12 +1247,29 @@ document.addEventListener("DOMContentLoaded", () => {
                 avatar.textContent = student.name.slice(0, 1).toUpperCase();
                 const info = document.createElement("span");
                 info.className = "chat-thread-info";
+                const heading = document.createElement("span");
+                heading.className = "chat-thread-name";
                 const name = document.createElement("strong");
                 name.textContent = student.name;
+                heading.append(name);
+                if (student.latest) {
+                    const time = document.createElement("time");
+                    const date = new Date(student.latest.at);
+                    time.dateTime = date.toISOString();
+                    time.textContent = date.toLocaleDateString([], { month: "short", day: "numeric" });
+                    heading.append(time);
+                }
                 const detail = document.createElement("span");
                 detail.className = "chat-last-msg";
-                detail.textContent = student.followsYou && !student.followed ? "Message request" : student.department || "Anchor University";
-                info.append(name, detail);
+                detail.textContent = student.latest ? (student.latest.own ? "You: " : "") + (student.latest.text || "Message deleted")
+                    : student.username ? "@" + student.username : student.department || "Anchor University";
+                info.append(heading, detail);
+                if (student.followsYou && !student.followed) {
+                    const request = document.createElement("small");
+                    request.className = "chat-request-tag";
+                    request.textContent = "Message request";
+                    info.append(request);
+                }
                 button.append(avatar, info);
                 button.classList.toggle("active", peer === student.id);
                 button.addEventListener("click", () => {
@@ -1238,7 +1281,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
                 return button;
             }));
-        if (!students.length) list.textContent = query.length >= 2 ? "No matching students." : "Search by display name to find someone.";
+        if (!students.length) {
+            const empty = document.createElement("div");
+            empty.className = "section-empty";
+            empty.setAttribute("role", "status");
+            const title = document.createElement("strong");
+            title.textContent = query.length >= 2 ? "No matching students" : "No conversations yet";
+            const help = document.createElement("p");
+            help.textContent = query.length >= 2 ? "Try a different name or username." : "Search for a student above. Follow them to start a message request.";
+            empty.append(title, help);
+            list.append(empty);
+        }
         if (selected && (selected.followed || selected.followsYou)) await showMessages(selected.id, chatMessagesArea);
     }
     let studentSearchTimer;
@@ -1409,6 +1462,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elCampus) elCampus.textContent = CAMPUS_NAME;
         if (elDept) elDept.textContent = dept;
         if (elPic) elPic.src = picture;
+        document.getElementById("profileFollowingCount").textContent = Number(profile.following).toLocaleString();
+        document.getElementById("profileFollowersCount").textContent = Number(profile.followers).toLocaleString();
+        document.getElementById("profileLikesCount").textContent = Number(profile.likes).toLocaleString();
 
         // Also update sidebar widget
         const sbName = document.getElementById("sidebarStudentName");
@@ -1430,7 +1486,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const selected = profileTab;
         const posts = await campusApi(selected === "saved" ? "saved" : "my-posts");
         if (request !== profileRequest) return;
-        if (selected !== "saved") document.getElementById("profilePostsCount").textContent = posts.length;
         const filtered = selected === "media" ? posts.filter(post => post.file) : posts;
         const container = document.getElementById("studentProfilePosts");
         container.replaceChildren(...filtered.map(post => window.renderCampusPost(post, true)));

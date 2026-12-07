@@ -2,9 +2,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const target = new URLSearchParams(location.search).get("id");
     const get = id => document.getElementById(id);
     let profile;
+    let posts = [];
+    let view = "posts";
     get("editSocialProfileBtn").hidden = true;
     try {
-        document.body.classList.toggle("dark-mode", localStorage.getItem(window.camporaAccountId + ":camporaDarkMode") === "true");
+        document.body.classList.toggle("dark-mode", localStorage.getItem(window.camporaAccountId + ":camporaDarkMode") !== "false");
     } catch {}
     async function loadProfile() {
         profile = await campusApi("profile" + (target ? "?id=" + encodeURIComponent(target) : ""));
@@ -20,20 +22,31 @@ document.addEventListener("DOMContentLoaded", () => {
         get("messageProfileLink").hidden = profile.own;
         get("messageProfileLink").href = "/?message=" + encodeURIComponent(profile.id);
         get("followProfileBtn").setAttribute("aria-pressed", String(profile.followed));
-        get("profileCounts").textContent = profile.followers + " followers · " + profile.following + " following";
+        get("profileFollowingCount").textContent = Number(profile.following).toLocaleString();
+        get("profileFollowersCount").textContent = Number(profile.followers).toLocaleString();
+        get("profileLikesCount").textContent = Number(profile.likes).toLocaleString();
+        get("profileCounts").hidden = false;
     }
-    async function loadPosts() {
-        const posts = await campusApi("profile-posts?id=" + encodeURIComponent(profile.id));
-        get("publicProfilePosts").replaceChildren(...posts.map(post => {
+    function renderPosts() {
+        const visiblePosts = view === "media" ? posts.filter(post => post.file) : posts;
+        get("publicProfilePosts").replaceChildren(...visiblePosts.map(post => {
             const article = document.createElement("article");
-            article.className = "campus-tools";
+            article.className = "profile-timeline-post";
+            const header = document.createElement("header");
+            const name = document.createElement("strong");
+            name.textContent = post.author;
+            const time = document.createElement("time");
+            const date = new Date(post.created);
+            time.dateTime = date.toISOString();
+            time.textContent = date.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+            header.append(name, time);
             const text = document.createElement("p");
             text.textContent = post.text;
             const open = document.createElement("a");
             open.href = "/?post=" + encodeURIComponent(post.id);
             open.className = "auth-secondary";
             open.textContent = "Open post";
-            article.append(text);
+            article.append(header, text);
             if (post.file) {
                 const video = post.file.type.startsWith("video/");
                 const media = document.createElement(video ? "video" : "img");
@@ -45,18 +58,33 @@ document.addEventListener("DOMContentLoaded", () => {
             article.append(open);
             return article;
         }));
-        if (!posts.length) get("publicProfilePosts").textContent = "No visible posts yet.";
+        if (!visiblePosts.length) {
+            const empty = document.createElement("p");
+            empty.className = "section-empty";
+            empty.textContent = view === "media" ? "No photo or video posts yet." : "No posts yet.";
+            get("publicProfilePosts").append(empty);
+        }
     }
+    const tabs = [...document.querySelectorAll("[data-public-profile-tab]")];
+    tabs.forEach(tab => tab.addEventListener("click", () => {
+        view = tab.dataset.publicProfileTab;
+        tabs.forEach(button => button.setAttribute("aria-pressed", String(button === tab)));
+        if (profile) renderPosts();
+    }));
     get("followProfileBtn").addEventListener("click", event => campusAction(event.currentTarget, async () => {
         await campusApi("follow", { peer: profile.id, enabled: !profile.followed });
         await loadProfile();
     }));
     get("editSocialProfileBtn").addEventListener("click", () => location.assign("/#profile"));
-    loadProfile().then(loadPosts).catch(error => {
+    loadProfile().then(async () => {
+        posts = await campusApi("profile-posts?id=" + encodeURIComponent(profile.id));
+        renderPosts();
+    }).catch(error => {
         get("socialProfileName").textContent = "Profile unavailable";
         get("followProfileBtn").hidden = true;
         get("messageProfileLink").hidden = true;
         get("editSocialProfileBtn").hidden = true;
+        get("profileCounts").hidden = true;
         get("publicProfilePosts").replaceChildren();
         campusError(error);
     });

@@ -165,7 +165,10 @@ export async function createCommunity(db, approvedStudent) {
                 const stats = await db.prepare(`SELECT
                     (SELECT CAST(count(*) AS INTEGER) FROM follows WHERE target = ?) AS followers,
                     (SELECT CAST(count(*) AS INTEGER) FROM follows WHERE owner = ?) AS following,
-                    EXISTS (SELECT 1 FROM follows WHERE owner = ? AND target = ?) AS followed`).get(target, target, owner, target);
+                    (SELECT CAST(count(*) AS INTEGER) FROM reactions JOIN posts ON posts.id = reactions.post
+                        WHERE posts.owner = ? AND posts.anonymous = 0 AND reactions.kind = 'like'
+                        AND posts.id NOT IN (SELECT id FROM hidden_posts)) AS likes,
+                    EXISTS (SELECT 1 FROM follows WHERE owner = ? AND target = ?) AS followed`).get(target, target, target, owner, target);
                 return { data: { ...record, ...stats, ...await messageAccess(owner, target), id: target, own: target === owner } };
             }
             if (path === '/api/profile-posts') {
@@ -235,20 +238,28 @@ export async function createCommunity(db, approvedStudent) {
             }
             if (path === '/api/memberships') return { data: (await db.prepare('SELECT group_name FROM memberships WHERE owner = ?').all(owner)).map(row => row.group_name) };
             if (path === '/api/students') {
-                const nameQuery = (params.get('name') || '').trim();
+                const nameQuery = (params.get('name') || '').trim().replace(/^@/, '');
                 const contacts = params.get('contacts') === '1';
                 if (!contacts && (nameQuery.length < 2 || nameQuery.length > 60)) return { data: [] };
                 const filter = contacts
                     ? `(EXISTS (SELECT 1 FROM follows f WHERE (f.owner = ? AND f.target = accounts.id) OR (f.target = ? AND f.owner = accounts.id))
                         OR EXISTS (SELECT 1 FROM messages m WHERE (m.sender = ? AND m.recipient = accounts.id) OR (m.recipient = ? AND m.sender = accounts.id)))`
-                    : "LOWER(profiles.name) LIKE ? ESCAPE '!'";
+                    : "(LOWER(profiles.name) LIKE ? ESCAPE '!' OR LOWER(profiles.username) LIKE ? ESCAPE '!')";
                 const search = '%' + nameQuery.toLowerCase().replace(/[!%_]/g, '!$&') + '%';
-                const rows = await db.prepare(`SELECT accounts.id, accounts.email, profiles.name, profiles.department, profiles.username
-                    FROM accounts LEFT JOIN profiles USING (id) WHERE accounts.id != ? AND ${noBlock('accounts.id')}
+                const previewColumns = contacts ? ', recent.body AS latest_message, recent.created AS latest_at, recent.sender AS latest_sender' : '';
+                const previewJoin = contacts ? `LEFT JOIN messages recent ON recent.id = (
+                    SELECT m.id FROM messages m WHERE (m.sender = ? AND m.recipient = accounts.id)
+                    OR (m.recipient = ? AND m.sender = accounts.id) ORDER BY m.id DESC LIMIT 1)` : '';
+                const rows = await db.prepare(`SELECT accounts.id, accounts.email, profiles.name, profiles.department, profiles.username${previewColumns}
+                    FROM accounts LEFT JOIN profiles USING (id) ${previewJoin} WHERE accounts.id != ? AND ${noBlock('accounts.id')}
                     AND accounts.id NOT IN (SELECT id FROM disabled_accounts) AND ${filter}
-                    ORDER BY profiles.name, accounts.id LIMIT 50`).all(owner, owner, owner, ...(contacts ? [owner, owner, owner, owner] : [search]));
-                return { data: await Promise.all(rows.filter(row => approvedStudent(row.email)).map(async ({ id, name, department, username }) =>
-                    ({ id, name: name || 'Anchor student', department, username, ...await messageAccess(owner, id) }))) };
+                    ORDER BY ${contacts ? 'CASE WHEN recent.id IS NULL THEN 1 ELSE 0 END, recent.id DESC, ' : ''}profiles.name, accounts.id LIMIT 50`)
+                    .all(...(contacts ? [owner, owner] : []), owner, owner, owner, ...(contacts ? [owner, owner, owner, owner] : [search, search]));
+                return { data: await Promise.all(rows.filter(row => approvedStudent(row.email)).map(async row => ({
+                    id: row.id, name: row.name || 'Anchor student', department: row.department, username: row.username,
+                    latest: row.latest_at == null ? null : { text: row.latest_message?.slice(0, 160) || '', at: Number(row.latest_at), own: row.latest_sender === owner },
+                    ...await messageAccess(owner, row.id)
+                }))) };
             }
             if (path === '/api/people-preferences') {
                 return { data: await db.prepare(`SELECT pp.target AS id, pp.kind, profiles.name, profiles.username

@@ -170,9 +170,22 @@
             <!-- ============================================== -->
             <!-- 2. EXPLORE TAB PAGE                            -->
             <!-- ============================================== -->
-            <section id="tab-explore" class="tab-page">
-                <div class="section-heading"><h2>Explore Anchor University</h2></div>
-                <section class="campus-tools lost-found" aria-labelledby="lost-found-title">
+            <section id="tab-explore" class="tab-page timeline-section">
+                <header class="section-topbar">
+                    <h2>Explore</h2>
+                    <form id="exploreSearchForm" class="timeline-search" role="search">
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-search"></use></svg>
+                        <input name="query" type="search" aria-label="Search campus" placeholder="Search students, posts, and groups" maxlength="120">
+                        <button class="auth-secondary" type="submit">Search</button>
+                    </form>
+                </header>
+                <div class="section-switcher" role="group" aria-label="Explore categories">
+                    <button type="button" data-explore-panel="explore-lost-found" aria-controls="explore-lost-found" aria-pressed="true">Lost &amp; Found</button>
+                    <button type="button" data-explore-panel="explore-events" aria-controls="explore-events" aria-pressed="false">Events</button>
+                    <button type="button" data-explore-panel="explore-opportunities" aria-controls="explore-opportunities" aria-pressed="false">Opportunities</button>
+                    <button type="button" data-explore-panel="explore-resources" aria-controls="explore-resources" aria-pressed="false">Resources</button>
+                </div>
+                <section id="explore-lost-found" class="explore-panel lost-found" aria-labelledby="lost-found-title">
                     <h3 id="lost-found-title">Lost &amp; Found</h3>
                     <p>Look for missing items or help return something you found on campus.</p>
                     <div class="lost-found-actions">
@@ -182,15 +195,15 @@
                     <p id="lost-found-status" role="status"></p>
                     <div id="lost-found-list"></div>
                 </section>
-                <section class="campus-tools">
+                <section id="explore-events" class="explore-panel" hidden>
                     <h3>Upcoming events</h3>
                     <div id="exploreEvents"></div>
                 </section>
-                <section class="campus-tools">
+                <section id="explore-opportunities" class="explore-panel" hidden>
                     <h3>Open opportunities</h3>
                     <div id="exploreOpportunities"></div>
                 </section>
-                <section class="campus-tools" aria-labelledby="anchor-resources-title">
+                <section id="explore-resources" class="explore-panel" aria-labelledby="anchor-resources-title" hidden>
                     <h3 id="anchor-resources-title">Anchor University resources</h3>
                     <ul class="anchor-resources">
                         <li><a href="https://www.aul.edu.ng/academics/academic-calendar/">Academic calendar</a></li>
@@ -352,27 +365,28 @@
             <!-- ============================================== -->
             <!-- 7. MESSAGES TAB PAGE                           -->
             <!-- ============================================== -->
-            <div id="tab-messages" class="tab-page">
-                <div class="section-heading">
+            <div id="tab-messages" class="tab-page timeline-section">
+                <header class="section-topbar">
                     <h2>Messages</h2>
-                    <span>Follow someone to send up to five messages. Mutual follows unlock the conversation.</span>
-                </div>
+                    <button type="button" id="newMessageButton" class="auth-secondary">New message</button>
+                </header>
 
                 <div class="messages-box">
                     <div class="messages-sidebar">
-                        <div class="messages-search-bar">
-                            <input type="search" placeholder="Search by display name" aria-label="Search by display name">
+                        <div class="messages-search-bar timeline-search">
+                            <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-search"></use></svg>
+                            <input type="search" placeholder="Search by name or username" aria-label="Search students to message" maxlength="60">
                         </div>
-                        <div class="chat-thread-list" id="chatThreadList"></div>
+                        <div class="chat-thread-list" id="chatThreadList" aria-label="Conversations"><p class="section-empty" role="status">Loading conversations…</p></div>
                     </div>
 
                     <div class="chat-window">
                         <div class="chat-header">
                             <button type="button" id="chatBackButton" class="auth-secondary" aria-label="Back to conversations">Back</button>
-                            <div class="avatar" id="activeChatAvatar">A</div>
+                            <div class="avatar" id="activeChatAvatar" aria-hidden="true"></div>
                             <div>
-                                <strong id="activeChatName">Choose a student</strong>
-                                <p style="font-size:11px; color:var(--green);">Anchor University</p>
+                                <strong id="activeChatName">Choose a conversation</strong>
+                                <p id="activeChatHandle"></p>
                             </div>
                         </div>
 
@@ -430,7 +444,7 @@
             <!-- ============================================== -->
             <!-- 11. MY PROFILE TAB PAGE                        -->
             <!-- ============================================== -->
-            <div id="tab-profile" class="tab-page">
+            <div id="tab-profile" class="tab-page timeline-section timeline-profile">
                 <section class="social-profile-header">
                     <div class="profile-cover"></div>
 
@@ -440,10 +454,14 @@
                             alt="Student profile picture">
                     </div>
 
+                    <div class="profile-actions">
+                        <button type="button" id="editSocialProfileBtn" class="auth-secondary">Edit profile</button>
+                    </div>
+
                     <div class="social-profile-details">
-                        <h1 id="socialProfileName">Your Name</h1>
-                        <p id="socialProfileUsername">@campora_student</p>
-                        <p id="socialProfileBio">Passionate Nigerian student learning, building and connecting on Campora!</p>
+                        <h1 id="socialProfileName">Loading profile…</h1>
+                        <p id="socialProfileUsername"></p>
+                        <p id="socialProfileBio"></p>
                         
                         <p class="social-profile-campus">
                             <span id="socialProfileCampus">Anchor University, Lagos</span>
@@ -453,16 +471,15 @@
                         </p>
                     </div>
 
-                    <button type="button" id="editSocialProfileBtn" class="edit-social-profile-btn">
-                        Edit Profile
-                    </button>
                 </section>
 
-                <div class="social-profile-stats">
-                    <div><strong id="profilePostsCount">0</strong><span>Posts</span></div>
+                <div class="social-profile-stats" aria-label="Profile activity">
+                    <div><strong id="profileFollowingCount">0</strong><span>Following</span></div>
+                    <div><strong id="profileFollowersCount">0</strong><span>Followers</span></div>
+                    <div><strong id="profileLikesCount">0</strong><span>Likes</span></div>
                 </div>
 
-                <div class="social-profile-tabs">
+                <div class="social-profile-tabs section-switcher" role="group" aria-label="Your profile posts">
                     <button type="button" class="profile-tab active" data-profile-tab="posts">Posts</button>
                     <button type="button" class="profile-tab" data-profile-tab="media">Media</button>
                     <button type="button" class="profile-tab" data-profile-tab="saved">Saved</button>
