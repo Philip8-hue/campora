@@ -351,11 +351,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const actions = document.createElement("div");
         actions.className = "post-actions";
+        const actionIcon = name => `<svg class="social-icon" aria-hidden="true"><use href="#campora-icon-${name}"></use></svg>`;
         actions.innerHTML = `
-            <button type="button" class="like-button">Like</button>
-            <button type="button" class="comment-button">Comment</button>
-            <button type="button" class="share-button">Copy post link</button>
-            <button type="button" class="bookmark-btn">Save</button>
+            <button type="button" class="like-button" aria-label="Like post">${actionIcon("like")}<span class="action-count like-count"></span></button>
+            <button type="button" class="comment-button" aria-label="Comments" aria-expanded="false">${actionIcon("comment")}<span class="action-count comment-count"></span></button>
+            <button type="button" class="repost-button" aria-label="Repost">${actionIcon("repost")}</button>
+            <button type="button" class="bookmark-btn" aria-label="Save post">${actionIcon("saved")}</button>
+            <button type="button" class="share-button" aria-label="Copy post link">${actionIcon("share")}</button>
         `;
 
         post.append(actions);
@@ -390,7 +392,10 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
     feedFilters.forEach(button => button.addEventListener("click", () => {
-        feedFilters.forEach(filter => filter.classList.toggle("active", filter === button));
+        feedFilters.forEach(filter => {
+            filter.classList.toggle("active", filter === button);
+            filter.setAttribute("aria-pressed", String(filter === button));
+        });
         applyFeedFilter();
     }));
 
@@ -405,6 +410,8 @@ function connectPostActions(post, record) {
     const likeButton = post.querySelector(".like-button");
     const commentButton = post.querySelector(".comment-button");
     const shareButton = post.querySelector(".share-button");
+    const repostButton = post.querySelector(".repost-button");
+    const saveButton = post.querySelector(".bookmark-btn");
 
     // Create a count display if one does not already exist.
     function addCount(button, className) {
@@ -431,15 +438,22 @@ function connectPostActions(post, record) {
 
     if (record) {
         const path = "posts/" + record.id + "/";
-        const saveButton = post.querySelector(".bookmark-btn");
         function update(updated) {
             record = updated;
             likeCount.textContent = record.likes;
             commentCount.textContent = record.comments;
             likeButton.setAttribute("aria-pressed", String(record.liked));
             likeButton.classList.toggle("liked", record.liked);
-            likeButton.firstChild.textContent = record.liked ? "Unlike " : "Like ";
-            saveButton.textContent = record.saved ? "Remove from saved" : "Save";
+            likeButton.setAttribute("aria-label", `Like post, ${record.likes} ${record.likes === 1 ? "like" : "likes"}`);
+            commentButton.setAttribute("aria-label", `${record.comments} ${record.comments === 1 ? "comment" : "comments"}`);
+            saveButton.setAttribute("aria-pressed", String(record.saved));
+            saveButton.classList.toggle("bookmarked", record.saved);
+            repostButton.setAttribute("aria-pressed", String(record.reposted));
+            repostButton.classList.toggle("reposted", record.reposted);
+            likeButton.title = "Like";
+            commentButton.title = "Comments";
+            saveButton.title = record.saved ? "Remove from saved" : "Save";
+            repostButton.title = record.reposted ? "Undo repost" : "Repost";
         }
         update(record);
         likeButton.addEventListener("click", () => campusAction(likeButton, async () => {
@@ -461,16 +475,31 @@ function connectPostActions(post, record) {
                 post.remove();
             }
         }));
+        repostButton.addEventListener("click", () => campusAction(repostButton, async () => {
+            update(await campusApi(path + "repost", { enabled: !record.reposted }));
+            if (feed.contains(post)) {
+                const restoreFocus = document.activeElement === repostButton;
+                await refreshFeed();
+                if (restoreFocus) [...feed.querySelectorAll("[data-post-id]")]
+                    .find(item => item.dataset.postId === record.id)?.querySelector(".repost-button")?.focus();
+            }
+        }));
         commentButton.addEventListener("click", () => campusAction(commentButton, async () => {
             let area = post.querySelector(".comment-area");
+            if (area && !area.hidden) {
+                area.hidden = true;
+                commentButton.setAttribute("aria-expanded", "false");
+                return;
+            }
             if (!area) {
                 area = document.createElement("form");
                 area.className = "comment-area";
-                area.innerHTML = '<input aria-label="Write a comment" maxlength="1000" required><button type="submit">Send</button><div class="comment-list"></div>';
+                area.innerHTML = '<input aria-label="Write a comment" placeholder="Write a comment" maxlength="1000" required><button type="submit">Send</button><div class="comment-list"></div>';
+                addEmojiPicker(area.querySelector("input"));
                 post.querySelector(".post-actions").before(area);
                 area.addEventListener("submit", event => {
                     event.preventDefault();
-                    campusAction(area.querySelector("button"), async () => {
+                    campusAction(area.querySelector('[type="submit"]'), async () => {
                         update(await campusApi(path + "comments", { text: area.querySelector("input").value }));
                         area.reset();
                         await refreshComments();
@@ -486,6 +515,8 @@ function connectPostActions(post, record) {
                 }));
             }
             await refreshComments();
+            area.hidden = false;
+            commentButton.setAttribute("aria-expanded", "true");
             area.querySelector("input").focus();
         }));
     }
@@ -495,7 +526,14 @@ function connectPostActions(post, record) {
         url.searchParams.set("post", record.id);
         if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(url.href);
-            shareButton.textContent = "Link copied";
+            shareButton.setAttribute("aria-label", "Post link copied");
+            shareButton.title = "Post link copied";
+            shareButton.classList.add("copied");
+            window.setTimeout(() => {
+                shareButton.setAttribute("aria-label", "Copy post link");
+                shareButton.title = "Copy post link";
+                shareButton.classList.remove("copied");
+            }, 1800);
         } else if (navigator.share) {
             await navigator.share({ title: "Campora post", url: url.href });
         } else {
@@ -528,10 +566,6 @@ function connectPostActions(post, record) {
         });
 
         menu.appendChild(reportButton);
-        menu.append(campusButton(record.reposted ? "Undo repost" : "Repost", async () => {
-            await campusApi("posts/" + record.id + "/repost", { enabled: !record.reposted });
-            await window.refreshCampusFeed();
-        }));
         if (record.own) menu.append(campusButton("Edit caption", () => {
             menu.remove();
             editCaption(post.querySelector(".post-header"), record.text, 3000, async value => {

@@ -104,7 +104,10 @@ function addEmojiPicker(input) {
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "auth-secondary";
-    toggle.textContent = "Emoji";
+    toggle.classList.add("emoji-toggle");
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01m5.98 0H15"/></svg>';
+    toggle.setAttribute("aria-label", "Add an emoji");
+    toggle.title = "Add an emoji";
     toggle.setAttribute("aria-expanded", "false");
     const panel = document.createElement("div");
     panel.className = "emoji-choices";
@@ -138,7 +141,12 @@ function addEmojiPicker(input) {
         panel.append(button);
     }
     wrapper.addEventListener("keydown", event => {
-        if (event.key === "Escape") { panel.hidden = true; toggle.setAttribute("aria-expanded", "false"); toggle.focus(); }
+        if (event.key === "Escape" && !panel.hidden) {
+            event.stopPropagation();
+            panel.hidden = true;
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.focus();
+        }
     });
     wrapper.append(toggle, panel);
     input.after(wrapper);

@@ -709,6 +709,55 @@ dialog.story-viewer {
 .social-shell :focus-visible { outline: 2px solid var(--social-accent); outline-offset: 3px; }
 .social-shell ::selection { background: var(--social-wash); color: var(--social-ink); }
 
+.social-shell .post-actions {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+    align-items: center;
+    gap: 3px;
+    margin-top: 9px;
+    padding-top: 4px;
+}
+.social-shell .post-actions > button {
+    position: relative;
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px;
+    border: 1px solid transparent;
+    color: var(--social-ink);
+}
+.social-shell .post-actions > button:hover { background: var(--social-wash); color: var(--social-accent); }
+.social-shell .post-actions > button:is(.bookmarked, .reposted, .copied, [aria-expanded="true"]) { color: var(--social-accent); }
+.social-shell .post-actions .liked { color: #bb3158; }
+.social-shell.dark-mode .post-actions .liked { color: #ff83a8; }
+.post-actions :is(.liked, .bookmarked) .social-icon { fill: currentColor; }
+.social-shell .post-actions .action-count { color: inherit; margin: 0; font-variant-numeric: tabular-nums; }
+.social-shell .post-actions .copied::after {
+    content: "Copied";
+    position: absolute;
+    inset: auto 0 calc(100% + 2px);
+    color: var(--social-ink);
+    font-size: .7rem;
+}
+.social-shell .comment-area {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 5px;
+    padding: 8px;
+}
+.social-shell .comment-area[hidden] { display: none; }
+.social-shell .comment-area input { min-width: 0; width: 100%; min-height: 44px; }
+.social-shell .comment-area > button { min-height: 44px; }
+.social-shell .comment-area .comment-list { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.social-shell .comment-area .comment-list:empty { display: none; }
+.emoji-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.emoji-picker .emoji-toggle { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 6px; }
+.comment-area .emoji-picker { margin: 0; }
+.social-shell .comment-area .emoji-toggle { background: var(--social-paper); color: var(--social-ink); }
+.social-shell .comment-area .emoji-toggle:hover { background: var(--social-wash); color: var(--social-accent); }
+.comment-area .emoji-choices { position: absolute; bottom: calc(100% + 5px); right: 0; z-index: 5; }
+.comment-area .emoji-choices button { background: var(--surface-hover); color: var(--text); padding: 0; }
+
 @media (max-width: 900px) {
     .social-shell .app-container { grid-template-columns: minmax(0, 620px); }
     .social-shell .right-sidebar { display: none; }
@@ -721,6 +770,7 @@ dialog.story-viewer {
 }
 @media (max-width: 1059px) {
     .social-shell { padding-bottom: calc(69px + env(safe-area-inset-bottom)); }
+    .social-shell .site-header-inner { gap: 10px; }
     .social-shell .site-header .mobile-menu-button { margin-left: 0; }
     .social-shell .mobile-alert-button {
         position: relative;
@@ -764,6 +814,7 @@ dialog.story-viewer {
         color: var(--social-accent);
     }
     .social-dock button[data-create-post] { background: var(--primary); color: #fff; }
+    .social-shell .campus-navigation :is([data-nav="home"], [data-nav="explore"], [data-nav="messages"], [data-nav="notifications"], [data-nav="profile"]) { display: none; }
 }
 @media (max-width: 540px) {
     .social-shell .app-container { padding: 12px 13px 20px; }
@@ -772,14 +823,14 @@ dialog.story-viewer {
     .social-shell #tab-home .feed-masthead { margin-bottom: 10px; }
     .social-shell #tab-home .campus-feed-title { font-size: 1.55rem; }
     .social-shell #tab-home .stories-section { padding: 6px 0 3px; margin-bottom: 8px; }
-    .social-shell #tab-home .stories-section .section-heading { margin-bottom: 2px; }
+    .social-shell #tab-home .stories-section .section-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .social-shell #tab-home .stories-list { padding: 2px 2px 4px; }
     .social-shell #tab-home .story-card { flex-basis: 65px; gap: 4px; }
     .social-shell #tab-home :is(.story-ring, .add-story-icon) { width: 47px; height: 47px; }
     .social-shell #tab-home .composer.card { margin-bottom: 12px; }
-    .social-shell #tab-home .composer-top { padding: 6px 9px 3px !important; }
+    .social-shell #tab-home .composer-top { display: none; }
     .social-shell #tab-home .composer-actions { flex-wrap: wrap; gap: 0; padding: 0 5px !important; border: 0; }
-    .social-shell #tab-home .composer-actions button { min-height: 36px; padding-inline: 7px; }
+    .social-shell #tab-home .composer-actions button { min-height: 44px; padding-inline: 7px; }
     .social-shell #tab-home .feed-section > .section-heading { margin-bottom: 7px; }
     .social-shell #tab-home .post.card { padding-block: 12px; }
 }
