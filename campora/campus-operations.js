@@ -41,6 +41,14 @@ openBroadcastSetup.addEventListener("click", () => {
 });
 const stopBroadcast = document.getElementById("stopBroadcast");
 const broadcastStatus = document.getElementById("broadcastStatus");
+const broadcastSound = document.getElementById("broadcastSound");
+video.addEventListener("volumechange", () => {
+    broadcastSound.textContent = video.muted ? "Turn on sound" : "Mute sound";
+});
+broadcastSound.addEventListener("click", () => {
+    video.muted = !video.muted;
+    if (!video.muted) video.play().catch(campusError);
+});
 let activeBroadcast;
 let loadingRooms = false;
 
@@ -60,6 +68,7 @@ function gatherIce(peer) {
 
 function showBroadcast(active, message = "") {
     broadcastStage.hidden = !active;
+    broadcastSound.hidden = !active || active.host;
     openBroadcastSetup.hidden = Boolean(active);
     openBroadcastSetup.setAttribute("aria-expanded", "false");
     openBroadcastSetup.textContent = "Go live";
@@ -169,7 +178,7 @@ async function watchBroadcast(room) {
     peer.ontrack = event => { video.srcObject = event.streams[0]; };
     peer.onconnectionstatechange = () => {
         if (activeBroadcast !== active) return;
-        if (peer.connectionState === "connected") broadcastStatus.textContent = "Watching " + room.title + ". Unmute for sound.";
+        if (peer.connectionState === "connected") broadcastStatus.textContent = "Watching " + room.title + ".";
         if (peer.connectionState === "failed") {
             closeBroadcast().catch(campusError);
             broadcastStatus.textContent = "Could not connect to this broadcast.";

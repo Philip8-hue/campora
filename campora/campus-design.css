@@ -1359,3 +1359,5 @@ body #socialProfilePicture.campus-avatar { display: grid; font-size: 1.65rem; }
 .broadcast-room button { flex-shrink: 0; min-height: 44px; }
 .broadcast-room p { margin: 3px 0 0; color: var(--muted); font-size: .8rem; }
 .campus-live + .campus-chat-only { margin-inline: 16px; }
+
+#broadcastSound:not([hidden]) { margin: 8px 12px 12px; min-height: 44px; }
