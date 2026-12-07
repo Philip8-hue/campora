@@ -34,6 +34,7 @@ function showForm(form, heading, description) {
 function showPasswordRequest() {
     signupDetails.hidden = signupDetails.disabled = !creatingAccount;
     const directSignup = creatingAccount && !adminSignIn;
+    requestForm.querySelector('label[for="request-email"]').textContent = directSignup ? "AUL student email" : "Email address";
     requestForm.querySelector('[type="submit"]').textContent = directSignup ? "Create account" : "Send verification code";
     showForm(requestForm, creatingAccount ? "Create your Campora account" : "Set or reset your password",
         creatingAccount ? (adminSignIn ? "Enter your moderator account details, then verify your email." : "Use the student email address issued by Anchor University and create a password for Campora.")
