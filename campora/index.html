@@ -13,7 +13,22 @@
     <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 </head>
 
-<body class="campus-redesign">
+<body class="campus-redesign social-shell">
+    <svg class="social-symbols" aria-hidden="true" width="0" height="0">
+        <symbol id="campora-icon-home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3z M9 20v-6h6v6"/></symbol>
+        <symbol id="campora-icon-explore" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z M16 8l-2 6-6 2 2-6z"/></symbol>
+        <symbol id="campora-icon-search" viewBox="0 0 24 24"><path d="M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-1 5 5 5"/></symbol>
+        <symbol id="campora-icon-reels" viewBox="0 0 24 24"><path d="M4 4h16v16H4z M10 8l6 4-6 4z"/></symbol>
+        <symbol id="campora-icon-live" viewBox="0 0 24 24"><path d="M4 5h16v12h-9l-5 3v-3H4z M8 10h8"/></symbol>
+        <symbol id="campora-icon-communities" viewBox="0 0 24 24"><path d="M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2 M5 8v4m14-4v4"/></symbol>
+        <symbol id="campora-icon-messages" viewBox="0 0 24 24"><path d="M3 4l18 8-18 8 4-8z M7 12h14"/></symbol>
+        <symbol id="campora-icon-saved" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></symbol>
+        <symbol id="campora-icon-opportunities" viewBox="0 0 24 24"><path d="M3 8h18v12H3z M8 8V4h8v4 M3 13h18"/></symbol>
+        <symbol id="campora-icon-notifications" viewBox="0 0 24 24"><path d="M5 17h14l-2-4V9a5 5 0 1 0-10 0v4z M10 20h4"/></symbol>
+        <symbol id="campora-icon-profile" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"/></symbol>
+        <symbol id="campora-icon-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></symbol>
+        <symbol id="campora-icon-create" viewBox="0 0 24 24"><path d="M5 5h14v14H5z M12 8v8m-4-4h8"/></symbol>
+    </svg>
     <header class="sidebar site-header">
         <div class="site-header-inner">
             <a href="/" class="logo campora-brand" data-nav="home"><img src="/favicon.png" alt="">campora<span>.</span></a>
@@ -22,38 +37,38 @@
                 <div class="nav-section">
                     <p class="nav-heading">Discover</p>
                     <a href="#" class="nav-link active" data-nav="home" aria-current="page">
-                        <span>Campus feed</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-home"></use></svg><span>Campus feed</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="explore">
-                        <span>Explore</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-explore"></use></svg><span>Explore</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="search">
-                        <span>Search</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-search"></use></svg><span>Search</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="reels">
-                        <span>Reels</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-reels"></use></svg><span>Reels</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="live">
-                        <span>Campus chat</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-live"></use></svg><span>Campus chat</span>
                     </a>
                 </div>
 
                 <div class="nav-section">
                     <p class="nav-heading">Campus</p>
                     <a href="#" class="nav-link" data-nav="communities">
-                        <span>Communities</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-communities"></use></svg><span>Communities</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="messages">
-                        <span>Messages</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-messages"></use></svg><span>Messages</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="saved">
-                        <span>Saved</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-saved"></use></svg><span>Saved</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="opportunities">
-                        <span>Opportunities</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-opportunities"></use></svg><span>Opportunities</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="notifications">
-                        <span>Notifications</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-notifications"></use></svg><span>Notifications</span>
                         <span class="notification-badge" data-notification-count hidden></span>
                     </a>
                 </div>
@@ -61,10 +76,10 @@
                 <div class="nav-section">
                     <p class="nav-heading">Account</p>
                     <a href="#" class="nav-link" data-nav="profile">
-                        <span>My Profile</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-profile"></use></svg><span>My Profile</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="settings">
-                        <span>Settings</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-settings"></use></svg><span>Settings</span>
                     </a>
                 </div>
 
@@ -111,11 +126,23 @@
                 
                 <header class="feed-masthead">
                     <h1 class="campus-feed-title">Campus feed</h1>
-                    <p>Catch up with what’s happening across Anchor University.</p>
-                    <svg viewBox="0 0 260 152" aria-hidden="true" fill="none">
-                        <path d="M20 121V38c47-16 84-10 110 25 26-35 63-41 110-25v83c-47-15-84-9-110 20-26-29-63-35-110-20Zm110-58v78M34 62c34-10 61-6 82 10M34 83c34-10 61-6 82 10m28-21c21-16 48-20 82-10m-82 31c21-16 48-20 82-10" stroke="currentColor" stroke-width="2"/>
-                    </svg>
+
                 </header>
+
+                <!-- STORIES -->
+                <section class="stories-section">
+                    <div class="section-heading">
+                        <h2>Stories</h2>
+                    </div>
+
+                    <div class="stories-list">
+                        <label class="story-card add-story">
+                            <input type="file" id="storyUpload" accept="image/*,video/*">
+                            <span class="add-story-icon">+</span>
+                            <span>Add story</span>
+                        </label>
+                    </div>
+                </section>
 
                 <!-- POST COMPOSER -->
                 <section class="composer card">
@@ -133,32 +160,17 @@
                     </div>
                 </section>
 
-                <!-- STORIES -->
-                <section class="stories-section">
-                    <div class="section-heading">
-                        <h2>Stories</h2>
-                    </div>
-
-                    <div class="stories-list">
-                        <label class="story-card add-story">
-                            <input type="file" id="storyUpload" accept="image/*,video/*" hidden>
-                            <span class="add-story-icon">+</span>
-                            <span>Add Story</span>
-                        </label>
-                    </div>
-                </section>
-
                 <!-- POST FEED -->
                 <section class="feed-section">
                     <div class="section-heading">
-                        <h2>Campus updates</h2>
+                        <h2>Posts</h2>
                         <div class="feed-filters">
                             <button class="filter-chip active" id="feedFilterAll">For you</button>
                             <button class="filter-chip" id="feedFilterConfessions">Confessions</button>
                         </div>
                     </div>
 
-                    <p id="emptyFeed">Campus posts will appear here.</p>
+                    <p id="emptyFeed">No posts yet. Start the conversation with a photo or campus update.</p>
                 </section>
             </div>
 
@@ -174,6 +186,16 @@
                 <section class="campus-tools">
                     <h3>Open opportunities</h3>
                     <div id="exploreOpportunities"></div>
+                </section>
+                <section class="campus-tools" aria-labelledby="anchor-resources-title">
+                    <h3 id="anchor-resources-title">Anchor University resources</h3>
+                    <ul class="anchor-resources">
+                        <li><a href="https://www.aul.edu.ng/academics/academic-calendar/">Academic calendar</a></li>
+                        <li><a href="https://aul.edu.ng/announcements/">University announcements</a></li>
+                        <li><a href="https://www.aul.edu.ng/campus-life/clubs-and-societies/">Clubs and societies directory</a></li>
+                        <li><a href="https://www.aul.edu.ng/academics/library/">University library</a></li>
+                        <li><a href="https://www.aul.edu.ng/campus-life/student-support/">Student support</a></li>
+                    </ul>
                 </section>
             </section>
 
@@ -502,7 +524,6 @@
                 <h2 id="calendar-title">Campus calendar</h2>
                 <div id="publishedEvents"></div>
             </section>
-            <p class="campus-announcement">Campora is currently available at Anchor University. <strong>More universities are coming soon.</strong></p>
             <section class="right-card">
                 <h2>Group leaderboard</h2>
                 <p>Ranked by student memberships.</p>
@@ -511,6 +532,14 @@
         </aside>
 
     </div>
+
+    <nav class="social-dock" aria-label="Quick navigation">
+        <button type="button" data-nav="home" aria-current="page" class="active"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-home"></use></svg><span>Feed</span></button>
+        <button type="button" data-nav="explore"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-explore"></use></svg><span>Explore</span></button>
+        <button type="button" data-create-post><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-create"></use></svg><span>New post</span></button>
+        <button type="button" data-nav="messages"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-messages"></use></svg><span>Messages</span></button>
+        <button type="button" data-nav="profile"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-profile"></use></svg><span>Profile</span></button>
+    </nav>
 
     <!-- Campora Student Profile Edit Modal -->
     <div class="profile-modal-overlay" id="profileModal" hidden>

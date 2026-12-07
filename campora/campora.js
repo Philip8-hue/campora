@@ -704,6 +704,7 @@ function connectPostActions(post, record) {
     document.getElementById("mobileCreatePost")
         ?.addEventListener("click", () => openComposer());
 
+    document.querySelector("[data-create-post]")?.addEventListener("click", () => openComposer());
     document.getElementById("composerPrompt")
         ?.addEventListener("click", () => openComposer());
 

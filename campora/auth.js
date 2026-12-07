@@ -16,6 +16,7 @@ const defaultInstructions = next === "/admin"
     : instructions.textContent;
 title.textContent = defaultTitle;
 instructions.textContent = defaultInstructions;
+if (adminSignIn) loginForm.elements.email.placeholder = "you@example.com";
 
 if (window.location.protocol === "file:") {
     loginForm.hidden = true;
@@ -35,7 +36,7 @@ function showPasswordRequest() {
     const directSignup = creatingAccount && !adminSignIn;
     requestForm.querySelector('[type="submit"]').textContent = directSignup ? "Create account" : "Send verification code";
     showForm(requestForm, creatingAccount ? "Create your Campora account" : "Set or reset your password",
-        creatingAccount ? (adminSignIn ? "Enter your moderator account details, then verify your email." : "Fill in your account details. Your email stays private.")
+        creatingAccount ? (adminSignIn ? "Enter your moderator account details, then verify your email." : "Use your @student.aul.edu.ng email address to create your account.")
             : "Verify the email on your account to choose a password.");
 }
 

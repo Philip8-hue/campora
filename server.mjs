@@ -80,7 +80,8 @@ export function createCloudflareIceProvider(keyId, token, request = fetch) {
     };
 }
 
-export async function createCamporaServer({ databasePath, databaseUrl, origin, approvedStudent = () => true, sendCode, moderators = new Set(), iceServers = [], getIceServers, preview = false }) {
+export async function createCamporaServer({ databasePath, databaseUrl, origin, sendCode, moderators = new Set(), iceServers = [], getIceServers, preview = false }) {
+    const approvedStudent = email => email.endsWith('@student.aul.edu.ng') || moderators.has(email);
     const secure = new URL(origin).protocol === 'https:';
     const cookieName = secure ? '__Host-campora-session' : 'campora-session';
     const cookieOptions = 'Path=/; HttpOnly; SameSite=Lax' + (secure ? '; Secure' : '');
@@ -272,6 +273,9 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, a
         if (email.length > 254 || !emailPattern.test(email)) {
             return json(res, 400, { error: 'Enter a valid email address.' });
         }
+        if (!approvedStudent(email)) {
+            return json(res, 403, { error: 'Use your @student.aul.edu.ng email address.' });
+        }
 
         const password = input?.password;
         const validPassword = typeof password === 'string' && password.length <= 128 && password.length >= 8;
@@ -299,7 +303,7 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, a
             if (validPassword) {
                 const actual = await passwordHash(password, saved?.salt ?? dummySalt);
                 const matches = timingSafeEqual(actual, saved ? Buffer.from(saved.hash, 'hex') : dummyHash);
-                if (matches && saved && approvedStudent(email)) {
+                if (matches && saved) {
                     const newToken = await db.transaction(async () => {
                         await db.prepare('SELECT id FROM accounts WHERE email = ?' + (db.postgres ? ' FOR UPDATE' : '')).get(email);
                         if (!(await credential.get(email))) return null;
@@ -317,15 +321,14 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, a
         const directSignup = path === '/auth/signup';
         const mode = directSignup ? 'signup' : input.mode ?? 'password';
         if (mode !== 'signup' && mode !== 'password') return json(res, 400, { error: 'Invalid request.' });
-        if (directSignup && !approvedStudent(email)) return json(res, 403, { error: 'This email cannot be used to create an account.' });
         if (directSignup && moderators.has(email)) {
             return json(res, 403, { error: 'This address requires verification. Open the admin sign-in page to create its account.' });
         }
+        if (!directSignup && mode === 'signup' && !moderators.has(email)) {
+            return json(res, 400, { error: 'Use Create account to sign up with your student email and password.' });
+        }
         if (path === '/auth/request') {
             if (!sendCode) return json(res, 503, { error: 'Email codes are currently unavailable. Contact Campora support if you need account access.' });
-            if (!approvedStudent(email)) {
-                return json(res, 200, { ok: true });
-            }
             const code = String(randomInt(100_000_000)).padStart(8, '0');
             const salt = randomBytes(24).toString('hex');
             const proof = salt + ':' + digest(salt + code);
@@ -349,7 +352,7 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, a
         const pending = directSignup ? null : await challenge.get(email);
         const code = input?.code;
         if (!validPassword) return json(res, 400, { error: 'Use a password between 8 and 128 characters.' });
-        if (!directSignup && (!approvedStudent(email) || !pending || pending.mode !== mode || pending.expires <= now ||
+        if (!directSignup && (!pending || pending.mode !== mode || pending.expires <= now ||
             pending.attempts >= 5 || typeof code !== 'string' || !/^\d{8}$/.test(code))) {
             return json(res, 400, { error: 'That code is invalid or expired. Request a new code and try again.' });
         }
@@ -417,14 +420,15 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, a
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const port = Number(process.env.PORT || 3000);
     if (process.argv[2] === '--preview') {
-        const origin = 'http://localhost:' + port;
+        const previewHost = '127.0.0.1';
+        const origin = 'http://' + previewHost + ':' + port;
         (await createCamporaServer({
             databasePath: ':memory:',
             origin,
             preview: true,
             moderators: new Set(['admin@example.test']),
             sendCode: async (email, code) => console.log('Local preview code for ' + email + ': ' + code)
-        })).listen(port, 'localhost', () => console.log('Campora preview at ' + origin + '/signin. Use any email for the main site or admin@example.test for administration.'));
+        })).listen(port, previewHost, () => console.log('Campora preview at ' + origin + '/signin. Use a @student.aul.edu.ng email or admin@example.test for administration.'));
     } else {
     const origin = new URL(process.env.CAMPORA_ORIGIN || 'http://localhost:' + port).origin;
     const apiKey = process.env.BREVO_API_KEY;

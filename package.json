@@ -5,6 +5,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "preview": "node server.mjs --preview",
     "start": "node server.mjs"
   },
   "dependencies": {

@@ -488,3 +488,210 @@ dialog.story-viewer {
     .workspace-section #listingForm { grid-template-columns: minmax(0, 1fr); }
     .campus-redesign #tab-home .composer-actions { flex-wrap: wrap; }
 }
+
+/* The student interface puts stories and campus photography at the center. */
+.social-shell {
+    --social-background: #f7f5fc;
+    --social-paper: #fff;
+    --social-ink: #24163c;
+    --social-wash: #eee8fa;
+    --social-accent: #5b2ca7;
+    --social-ring: #8759c3;
+    background: var(--social-background);
+    color: var(--social-ink);
+}
+.social-shell.dark-mode {
+    --social-background: #181222;
+    --social-paper: #241b32;
+    --social-ink: #f2ebff;
+    --social-wash: #38284e;
+    --social-accent: #ddc4ff;
+    --social-ring: #b790ed;
+}
+.social-symbols { position: absolute; pointer-events: none; }
+.social-icon {
+    width: 21px;
+    height: 21px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.social-shell .site-header.sidebar,
+.social-shell .site-header .campus-navigation { background: var(--social-paper); }
+.social-shell .site-header .nav-link { gap: 12px; }
+.social-shell .site-header .nav-link.active {
+    background: var(--social-wash) !important;
+    color: var(--social-accent) !important;
+}
+.social-shell .app-container {
+    max-width: 1064px !important;
+    grid-template-columns: minmax(0, 620px) minmax(225px, 282px);
+    justify-content: center;
+    gap: clamp(24px, 4vw, 56px);
+    padding: 30px 28px;
+}
+.social-shell .app-container:has(#tab-home:not(.active)) { grid-template-columns: minmax(0, 820px); }
+.social-shell .app-container .campus-toolbar {
+    margin: 0 0 12px;
+    min-height: 44px;
+}
+.social-shell .campus-toolbar .campus-header-pill {
+    background: var(--social-wash);
+    color: var(--social-accent);
+    padding-inline: 12px;
+}
+.social-shell #tab-home .feed-masthead {
+    display: block;
+    min-height: auto;
+    padding: 0;
+    margin: 0 0 20px;
+    background: none;
+    border: 0;
+}
+.social-shell #tab-home .campus-feed-title {
+    margin: 0;
+    color: var(--social-ink);
+    font: 600 clamp(2.5rem, 4.7vw, 4.2rem)/1.05 var(--campus-display);
+    letter-spacing: -.035em;
+}
+.social-shell #tab-home .stories-section {
+    padding: 15px 16px 10px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--social-paper);
+    margin-bottom: 16px;
+}
+.social-shell #tab-home .stories-section .section-heading { margin: 0 0 8px; }
+.social-shell #tab-home .stories-section h2 { font-size: .92rem; }
+.social-shell #tab-home .stories-list { display: flex; overflow-x: auto; padding: 5px 3px 9px; gap: 13px !important; }
+.social-shell #tab-home .story-card {
+    display: flex;
+    flex: 0 0 72px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 0;
+    gap: 6px;
+    padding: 3px;
+    background: transparent;
+    border: 0 !important;
+    color: var(--social-ink);
+    text-align: center;
+    font-size: .75rem;
+}
+.social-shell #tab-home .story-card:hover { background: var(--social-wash); }
+.social-shell #tab-home :is(.story-ring, .add-story-icon) {
+    width: 60px;
+    height: 60px;
+    border: 2px solid var(--social-ring);
+    border-radius: 50%;
+    background: var(--social-paper);
+    box-shadow: none;
+}
+.social-shell #tab-home .story-thumbnail { border-radius: 50%; }
+.social-shell #tab-home .add-story-icon {
+    display: grid;
+    place-items: center;
+    border-style: dashed;
+    color: var(--social-accent);
+    font-size: 25px;
+}
+.social-shell #tab-home .add-story:focus-within { outline: 2px solid var(--social-accent); }
+.social-shell #storyUpload {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+}
+.social-shell #tab-home .composer.card {
+    background: var(--social-paper) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 18px !important;
+    margin-bottom: 23px;
+}
+.social-shell #tab-home .composer-prompt {
+    border-radius: 30px !important;
+    background: var(--social-wash) !important;
+    color: var(--social-ink);
+}
+.social-shell #tab-home .feed-section > .section-heading { margin-bottom: 12px; }
+.social-shell #tab-home .post.card {
+    padding: 15px 0;
+    margin: 0 0 17px;
+    border: 1px solid var(--border) !important;
+    border-radius: 20px !important;
+    background: var(--social-paper) !important;
+}
+.social-shell #tab-home .post.card > :not(.post-attachment) { margin-inline: 16px; }
+.social-shell #tab-home .post-attachment {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: 620px;
+    border-radius: 0;
+    background: var(--social-wash);
+    object-fit: contain;
+}
+.social-shell #tab-home #emptyFeed {
+    padding: 24px 18px;
+    border-block: 1px solid var(--border);
+    color: var(--muted);
+}
+.social-shell .right-sidebar { padding-top: 60px; }
+.social-shell .app-container .right-card {
+    background: var(--social-paper);
+    border-radius: 16px;
+}
+.anchor-resources { display: grid; gap: .5rem; padding-inline-start: 1.25rem; }
+.anchor-resources a { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+.social-dock { display: none; }
+.social-shell :focus-visible { outline: 2px solid var(--social-accent); outline-offset: 3px; }
+.social-shell ::selection { background: var(--social-wash); color: var(--social-ink); }
+
+@media (max-width: 900px) {
+    .social-shell .app-container { grid-template-columns: minmax(0, 620px); }
+    .social-shell .right-sidebar { display: none; }
+}
+@media (max-width: 1059px) {
+    .social-shell { padding-bottom: calc(69px + env(safe-area-inset-bottom)); }
+    .social-dock {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 30;
+        display: flex;
+        justify-content: center;
+        gap: clamp(2px, 3vw, 28px);
+        padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        background: var(--social-paper);
+    }
+    .social-dock button {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 3px;
+        min-width: 56px;
+        min-height: 52px;
+        padding: 4px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--social-ink);
+        font: inherit;
+        font-size: .72rem;
+    }
+    .social-dock button:is(:hover, .active, [data-create-post]) {
+        background: var(--social-wash);
+        color: var(--social-accent);
+    }
+}
+@media (max-width: 540px) {
+    .social-shell .app-container { padding: 16px 13px 20px; }
+    .social-shell .campus-toolbar .page-header-actions > button:first-child { display: none; }
+    .social-shell #tab-home .composer-actions { flex-wrap: wrap; }
+    .social-shell #tab-home .composer-actions button { min-height: 40px; }
+}
