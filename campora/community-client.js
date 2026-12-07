@@ -7,6 +7,10 @@ async function campusApi(path, data) {
     if (response.status === 401) {
         const next = window.location.pathname === "/admin" ? "?next=%2Fadmin" : "";
         window.location.replace("/signin" + next);
+        throw new Error("Sign in again to continue.");
+    }
+    if (!response.headers.get("Content-Type")?.includes("application/json")) {
+        throw new Error("Campora couldn’t load this request. Try again in a moment.");
     }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not complete the request.");
