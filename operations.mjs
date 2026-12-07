@@ -47,10 +47,22 @@ export async function createCampusOperations(db, iceServers, approvedStudent) {
                     listings: await db.prepare('SELECT * FROM listings ORDER BY date, title').all(),
                     reports: await db.prepare(`SELECT posts.id, posts.body, CAST(count(*) AS INTEGER) AS reports, hidden_posts.id IS NOT NULL AS hidden
                         FROM reports JOIN posts ON posts.id = reports.post LEFT JOIN hidden_posts ON hidden_posts.id = posts.id
-                        GROUP BY posts.id, posts.body, hidden_posts.id ORDER BY max(reports.created) DESC LIMIT 100`).all()
+                        GROUP BY posts.id, posts.body, hidden_posts.id ORDER BY max(reports.created) DESC LIMIT 100`).all(),
+                    messageReports: await db.prepare(`SELECT message_reports.id, message_reports.body, message_reports.reason,
+                        message_reports.created, COALESCE(profiles.name, 'Campora member') AS sender_name, profiles.username AS sender_username
+                        FROM message_reports LEFT JOIN profiles ON profiles.id = message_reports.sender
+                        WHERE reviewed IS NULL ORDER BY message_reports.created DESC LIMIT 100`).all()
                 } };
             }
             if (method !== 'POST') return missing;
+            if (path === '/api/moderation/message-reports') {
+                if (typeof input?.id !== 'string') return invalid;
+                return db.transaction(async () => {
+                    const result = await db.prepare("UPDATE message_reports SET reviewed = ?, body = '', reason = '' WHERE id = ? AND reviewed IS NULL").run(now, input.id);
+                    if (result.changes) await db.prepare('INSERT INTO moderation_log(moderator, target, action, created) VALUES (?, ?, ?, ?)').run(owner, input.id, 'review-message-report', now);
+                    return ok;
+                });
+            }
             if (path === '/api/moderation/users') {
                 if (typeof input?.id !== 'string' || typeof input.disabled !== 'boolean' || input.id === owner) return invalid;
                 return db.transaction(async () => {

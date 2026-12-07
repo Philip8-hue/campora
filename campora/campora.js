@@ -1,4 +1,26 @@
 
+function openMessageReport(message, refresh) {
+    const dialog = document.getElementById("message-report-dialog");
+    const form = document.getElementById("message-report-form");
+    const cancel = document.getElementById("message-report-cancel");
+    document.getElementById("message-report-preview").textContent = message.text;
+    form.reset();
+    form.querySelector(".campus-action-error")?.remove();
+    cancel.onclick = () => dialog.close();
+    form.onsubmit = event => {
+        event.preventDefault();
+        campusAction(event.submitter, async () => {
+            const reason = form.elements.reason.value.trim();
+            if (!reason) throw new Error("Enter a reason for the report.");
+            await campusApi("message-report", { id: message.id, reason });
+            dialog.close();
+            await refresh();
+        });
+    };
+    dialog.showModal();
+    form.elements.reason.focus();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const feed = document.querySelector(".feed-section");
     const storiesList = document.querySelector(".stories-list");
@@ -1003,6 +1025,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 label.className = "message-edited";
                 label.textContent = "Edited";
                 bubble.append(label);
+            }
+            if (!live && !message.own && !message.deleted) {
+                if (message.reported) {
+                    const feedback = document.createElement("small");
+                    feedback.textContent = "Reported";
+                    bubble.append(feedback);
+                } else {
+                    bubble.append(campusButton("Report message", () => openMessageReport(message, async () => {
+                        delete container.dataset.messageSnapshot;
+                        await showMessages(recipient, container, live);
+                    })));
+                }
             }
             if (message.own && !message.deleted) {
                 const controls = document.createElement("div");

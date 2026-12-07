@@ -41,6 +41,7 @@ const pages = new Map([
 ]);
 const signinPage = asset('signin.html');
 const aboutPage = asset('about.html');
+const publicPolicies = new Map([['/privacy', asset('privacy.html')], ['/rules', asset('rules.html')]]);
 
 export function createBrevoSender(apiKey, from, send = fetch) {
     return async (email, code) => {
@@ -147,6 +148,7 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, s
             return json(res, 200, { ok: true });
         }
         if (req.method === 'GET' && path === '/about') return reply(res, 200, aboutPage, 'text/html; charset=utf-8');
+        if (req.method === 'GET' && publicPolicies.has(path)) return reply(res, 200, publicPolicies.get(path), 'text/html; charset=utf-8');
         if (req.method === 'GET' && path === '/robots.txt') {
             return reply(res, 200, 'User-agent: *\nAllow: /about\nAllow: /signin\nDisallow: /api/\nDisallow: /auth/\nDisallow: /admin\nDisallow: /setup\nDisallow: /profile.html\nSitemap: ' + origin + '/sitemap.xml\n');
         }
@@ -159,6 +161,9 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, s
 
         if (path.startsWith('/api/')) {
             if (!signedIn) return json(res, 401, { error: 'Log in to continue.' });
+            if (!member.moderator && (path !== '/api/profile' || url.searchParams.has('id')) && !await profileReady.get(member.id)) {
+                return json(res, 403, { error: 'Finish setting up your profile to continue.' });
+            }
             if (req.method === 'GET' && path === '/api/ice') {
                 try {
                     return json(res, 200, getIceServers ? await getIceServers(member.id) : iceServers);
@@ -376,15 +381,18 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, s
                 }
                 if (mode === 'signup') {
                     if (existingAccount) return { status: 409, error: 'This email already has an account. Sign in or use Set or reset password.' };
-                    if (typeof input.profile?.username !== 'string' || typeof input.profile?.name !== 'string') {
+                    const setupLater = directSignup && input.profile === undefined;
+                    if (!setupLater && (typeof input.profile?.username !== 'string' || typeof input.profile?.name !== 'string')) {
                         return { status: 400, error: 'Enter a display name and username.' };
                     }
                     const id = randomBytes(16).toString('hex');
                     const inserted = await db.prepare('INSERT INTO accounts VALUES (?, ?) ON CONFLICT(email) DO NOTHING').run(email, id);
                     if (!inserted.changes) return { status: 409, error: 'This email already has an account. Sign in or use Set or reset password.' };
                     if (directSignup) await db.prepare('INSERT INTO unverified_accounts VALUES (?)').run(email);
-                    const profile = await community('POST', '/api/profile', url.searchParams, { id, email }, input.profile);
-                    if (profile.error) return profile;
+                    if (!setupLater) {
+                        const profile = await community('POST', '/api/profile', url.searchParams, { id, email }, input.profile);
+                        if (profile.error) return profile;
+                    }
                 } else if (!existingAccount) {
                     return { status: 400, error: 'There is no account for this email. Use Create account to sign up.' };
                 } else if (await db.prepare('SELECT id FROM disabled_accounts WHERE id = ?').get(existingAccount.id)) {

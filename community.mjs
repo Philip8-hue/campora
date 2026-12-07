@@ -33,6 +33,11 @@ export async function createCommunity(db, approvedStudent) {
         CREATE INDEX IF NOT EXISTS activity_recipient ON activity_notifications(recipient, created);
         CREATE TABLE IF NOT EXISTS pending_push (id TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS message_changes (id BIGINT PRIMARY KEY, edited INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS message_reports (
+            id TEXT PRIMARY KEY, message BIGINT NOT NULL, reporter TEXT NOT NULL, sender TEXT NOT NULL,
+            body TEXT NOT NULL, reason TEXT NOT NULL, created BIGINT NOT NULL, reviewed BIGINT,
+            UNIQUE (message, reporter)
+        );
         CREATE TABLE IF NOT EXISTS reports (post TEXT, owner TEXT, created BIGINT, PRIMARY KEY(post, owner));
         CREATE TABLE IF NOT EXISTS people_preferences (
             owner TEXT NOT NULL, target TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('mute', 'block')),
@@ -242,11 +247,13 @@ export async function createCommunity(db, approvedStudent) {
                     ? await db.prepare(`SELECT * FROM messages WHERE recipient = 'campus-live' AND ${noBlock('messages.sender')} ORDER BY id DESC LIMIT 100`).all(owner, owner)
                     : await db.prepare('SELECT * FROM messages WHERE (sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?) ORDER BY id DESC LIMIT 100').all(owner, peer, peer, owner);
                 const changes = rows.length ? await db.prepare('SELECT * FROM message_changes WHERE id IN (' + rows.map(() => '?').join(',') + ')').all(...rows.map(row => row.id)) : [];
+                const reports = peer !== 'campus-live' && rows.length ? await db.prepare('SELECT message FROM message_reports WHERE reporter = ? AND message IN (' + rows.map(() => '?').join(',') + ')').all(owner, ...rows.map(row => row.id)) : [];
+                const reported = new Set(reports.map(row => String(row.message)));
                 const states = new Map(changes.map(row => [String(row.id), row]));
                 return { data: await Promise.all(rows.reverse().map(async row => {
                     const state = states.get(String(row.id));
                     return { id: row.id, created: Number(row.created), own: row.sender === owner, author: (await profile(row.sender)).name || 'Anchor student',
-                        text: state?.deleted ? '' : row.body, edited: Boolean(state?.edited), deleted: Boolean(state?.deleted) };
+                        text: state?.deleted ? '' : row.body, edited: Boolean(state?.edited), deleted: Boolean(state?.deleted), reported: reported.has(String(row.id)) };
                 })) };
             }
             if (path === '/api/notifications') {
@@ -349,6 +356,19 @@ export async function createCommunity(db, approvedStudent) {
         }
 
         if (method !== 'POST') return missing;
+        if (path === '/api/message-report') {
+            const id = String(input?.id ?? '');
+            const reason = text(input?.reason, 300);
+            if (!/^\d{1,18}$/.test(id) || !reason) return invalid;
+            return db.transaction(async () => {
+                const message = await db.prepare('SELECT sender, body FROM messages WHERE id = ? AND recipient = ? AND sender <> ?' + (db.postgres ? ' FOR UPDATE' : '')).get(id, owner, owner);
+                if (!message?.body) return missing;
+                await db.prepare(`INSERT INTO message_reports (id, message, reporter, sender, body, reason, created)
+                    VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(message, reporter) DO NOTHING`)
+                    .run(randomUUID(), id, owner, message.sender, message.body, reason, now);
+                return { data: { ok: true } };
+            });
+        }
         if (path === '/api/message-edit' || path === '/api/message-delete') {
             const id = String(input?.id ?? '');
             if (!/^\d{1,18}$/.test(id)) return invalid;

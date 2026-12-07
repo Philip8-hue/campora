@@ -56,6 +56,19 @@ async function loadModeration() {
         return row;
     }));
     if (!records.reports.length) reports.textContent = "No reports to review.";
+    const messageReports = document.getElementById("moderatorMessageReports");
+    messageReports.replaceChildren(...records.messageReports.map(report => {
+        const username = report.sender_username ? " (@" + report.sender_username + ")" : "";
+        const row = listingRow({ title: "Message from " + report.sender_name + username, details: report.body });
+        const reason = document.createElement("p");
+        reason.textContent = "Reason: " + report.reason;
+        row.append(reason, campusButton("Mark reviewed", async () => {
+            await campusApi("moderation/message-reports", { id: report.id });
+            await loadModeration();
+        }));
+        return row;
+    }));
+    if (!records.messageReports.length) messageReports.textContent = "No message reports to review.";
     const streams = document.getElementById("moderatorBroadcasts");
     streams.replaceChildren(...broadcast.rooms.map(room => {
         const row = listingRow({ title: room.title });

@@ -20,6 +20,10 @@
 .message-options summary { min-height: 24px; cursor: pointer; font-size: 11px; text-align: right; }
 .message-options .message-actions { flex-wrap: wrap; }
 .message-options[open] summary { margin-bottom: 5px; }
+#message-report-dialog { width: min(460px, calc(100% - 32px)); padding: 22px; }
+#message-report-form { display: grid; gap: 12px; }
+#message-report-preview { padding: 12px; background: var(--primary-light); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9rem; overflow: auto; }
+#message-report-reason { width: 100%; }
 .chat-window .chat-composer-bar { display: flex; flex-direction: row; align-items: end; flex-shrink: 0; flex-wrap: nowrap; gap: 8px; }
 #chatMessageInput { min-width: 0; width: 100%; flex: 1 1 auto; min-height: 44px; max-height: 120px; resize: vertical; padding: 11px 13px; border: 1px solid var(--border); border-radius: 18px; background: var(--background); color: var(--text); font: inherit; line-height: 1.4; }
 .chat-composer-bar .emoji-picker { order: -1; margin: 0; }

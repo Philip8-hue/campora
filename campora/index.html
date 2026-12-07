@@ -512,6 +512,13 @@
                             <h3>Anonymous posts</h3>
                             <p>Choose Post anonymously in the composer to hide your name from other students.</p>
                         </div>
+                        <div class="settings-group">
+                            <h3>Campora policies</h3>
+                            <ul class="anchor-resources">
+                                <li><a href="/privacy">Privacy policy</a></li>
+                                <li><a href="/rules">Community rules</a></li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -540,6 +547,20 @@
         <button type="button" data-nav="messages"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-messages"></use></svg><span>Messages</span></button>
         <button type="button" data-nav="profile"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-profile"></use></svg><span>Profile</span></button>
     </nav>
+
+    <dialog id="message-report-dialog" class="composer-modal" aria-labelledby="message-report-title">
+        <form id="message-report-form">
+            <h2 id="message-report-title">Report message</h2>
+            <p>Campora moderators will receive this message and your reason. The rest of the chat stays private.</p>
+            <blockquote id="message-report-preview"></blockquote>
+            <label for="message-report-reason">Why are you reporting it?</label>
+            <textarea id="message-report-reason" name="reason" rows="3" maxlength="300" required></textarea>
+            <div class="auth-actions">
+                <button class="primary-button" type="submit">Send report</button>
+                <button class="auth-secondary" id="message-report-cancel" type="button">Cancel</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Campora Student Profile Edit Modal -->
     <div class="profile-modal-overlay" id="profileModal" hidden>

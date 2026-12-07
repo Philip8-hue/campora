@@ -3,6 +3,7 @@ const requestForm = document.getElementById("auth-request");
 const verifyForm = document.getElementById("auth-verify");
 const statusMessage = document.getElementById("auth-status");
 const signupDetails = document.getElementById("signup-details");
+const signupCredentials = document.getElementById("signup-credentials");
 const resetDetails = document.getElementById("reset-details");
 let verification;
 let creatingAccount = false;
@@ -32,10 +33,11 @@ function showForm(form, heading, description) {
 }
 
 function showPasswordRequest() {
-    signupDetails.hidden = signupDetails.disabled = !creatingAccount;
+    signupCredentials.hidden = signupCredentials.disabled = !creatingAccount;
+    signupDetails.hidden = signupDetails.disabled = !creatingAccount || !adminSignIn;
     const directSignup = creatingAccount && !adminSignIn;
     requestForm.querySelector('label[for="request-email"]').textContent = directSignup ? "AUL student email" : "Email address";
-    requestForm.querySelector('[type="submit"]').textContent = directSignup ? "Create account" : "Send verification code";
+    requestForm.querySelector('[type="submit"]').textContent = directSignup ? "Continue to profile" : "Send verification code";
     showForm(requestForm, creatingAccount ? "Create your Campora account" : "Set or reset your password",
         creatingAccount ? (adminSignIn ? "Enter your moderator account details, then verify your email." : "Use the student email address issued by Anchor University and create a password for Campora.")
             : "Verify the email on your account to choose a password.");
@@ -138,7 +140,8 @@ async function signupData() {
 requestForm.addEventListener("submit", event => {
     event.preventDefault();
     if (creatingAccount && !adminSignIn) {
-        submit(requestForm, "/auth/signup", signupData, finish);
+        const { email, password } = requestForm.elements;
+        submit(requestForm, "/auth/signup", { email: email.value.trim(), password: password.value, next }, finish);
         return;
     }
     const email = requestForm.elements.email.value.trim();

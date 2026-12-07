@@ -39,15 +39,17 @@
             <form id="auth-request" method="post" action="/auth/request" hidden>
                 <label for="request-email">Email address</label>
                 <input id="request-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <fieldset id="signup-credentials" hidden disabled>
+                    <label class="auth-next-label" for="signup-password">Campora password</label>
+                    <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="signup-password-help" required>
+                    <small id="signup-password-help">Use 8 to 128 characters.</small>
+                </fieldset>
                 <fieldset id="signup-details" hidden disabled>
                     <label class="auth-next-label" for="signup-name">Display name</label>
                     <input id="signup-name" name="name" autocomplete="name" maxlength="60" required>
                     <label class="auth-next-label" for="signup-username">Username</label>
                     <input id="signup-username" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9_]{3,24}" maxlength="24" aria-describedby="signup-username-help" required>
                     <small id="signup-username-help">3 to 24 letters, numbers, or underscores.</small>
-                    <label class="auth-next-label" for="signup-password">Password</label>
-                    <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="signup-password-help" required>
-                    <small id="signup-password-help">Use 8 to 128 characters.</small>
                     <label class="auth-next-label" for="signup-department">Department and level <span>(optional)</span></label>
                     <input id="signup-department" name="department" maxlength="100" placeholder="e.g. Computer Science, 300 level">
                     <label class="auth-next-label" for="signup-bio">Bio <span>(optional)</span></label>
@@ -76,7 +78,7 @@
             </form>
             <p id="auth-status" role="status"></p>
         </section>
-            <footer class="signin-footer">Anchor University <span>·</span> <a href="/about">About Campora</a></footer>
+            <footer class="signin-footer"><a href="/about">About Campora</a> <span>·</span> <a href="/privacy">Privacy policy</a> <span>·</span> <a href="/rules">Community rules</a></footer>
         </div>
         <aside class="signin-feature" aria-label="About Campora">
             <svg class="campus-print" viewBox="0 0 510 320" aria-hidden="true" fill="none">
