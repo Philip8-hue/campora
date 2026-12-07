@@ -21,6 +21,6 @@ screens a single bottom bar links to Feed, Explore, Messages, Alerts, and
 Profile. Post is a separate button above the bar. The moderator workspace
 uses an operations index and separate publishing, reporting and video sections.
 
-For future Story updates, use Instagram's 24-hour format, unseen rings, and
-viewer navigation as interaction references. Keep Campora's mint styling and
-on-demand story drawer. [Instagram Stories reference](https://en-gb.facebook.com/business/news/instagram/introducing-instagram-stories?locale=en_GB)
+Stories keep the 24-hour format and on-demand drawer. A solid mint ring marks
+an unseen story. The viewer shows the current position and supports tap, swipe,
+and keyboard navigation. [Instagram Stories reference](https://en-gb.facebook.com/business/news/instagram/introducing-instagram-stories?locale=en_GB)

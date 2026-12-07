@@ -660,128 +660,246 @@ function connectPostActions(post, record) {
         return post.querySelector(".post-actions");
     }
 
-    // ---------- STANDARD STORIES ----------
 
-    function renderStory(story) {
-        const url = story.url;
+    // ---------- STORIES ----------
 
+    let storyItems = [];
+    let storyRequest = 0;
+    const openedStories = new Set();
+    const storySummary = storiesList.closest("details").querySelector("summary");
+    const unseenCount = document.getElementById("storyUnseenCount");
+
+    function storyIsUnseen(story) {
+        return !story.own && !story.seen && !openedStories.has(story.id);
+    }
+
+    function updateStoryRings() {
+        const unseen = new Set(storyItems.filter(storyIsUnseen).map(story => story.id));
+        unseenCount.textContent = unseen.size;
+        unseenCount.hidden = !unseen.size;
+        storySummary.setAttribute("aria-label", unseen.size ? "Stories, " + unseen.size + " unseen" : "Stories");
+        for (const card of storiesList.querySelectorAll("[data-story-index]")) {
+            const story = storyItems[Number(card.dataset.storyIndex)];
+            const label = card.querySelector(".story-name").textContent;
+            const isUnseen = storyIsUnseen(story);
+            card.classList.toggle("story-unseen", isUnseen);
+            card.setAttribute("aria-label", (isUnseen ? "Unseen story: " : "Story: ") + label);
+        }
+    }
+
+    function recordStoryOpen(story) {
+        if (!storyIsUnseen(story)) return;
+        openedStories.add(story.id);
+        updateStoryRings();
+        campusApi("stories", { action: "seen", id: story.id }).catch(() => {
+            openedStories.delete(story.id);
+            updateStoryRings();
+        });
+    }
+
+    function renderStory(story, index) {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "story-card own-story";
+        card.dataset.storyIndex = index;
 
         const ring = document.createElement("span");
         ring.className = "story-ring";
+        ring.setAttribute("aria-hidden", "true");
 
         const thumbnail = document.createElement("span");
         thumbnail.className = "story-thumbnail";
 
-        const thumb = document.createElement(story.type.startsWith("video/") ? "video" : "img");
-        thumb.src = url;
-        thumb.alt = "Your story preview";
-
-        if (story.type.startsWith("video/")) {
+        const video = story.type.startsWith("video/");
+        const thumb = document.createElement(video ? "video" : "img");
+        thumb.src = story.url;
+        if (video) {
             thumb.muted = true;
             thumb.playsInline = true;
+            thumb.preload = "metadata";
+        } else {
+            thumb.alt = "";
+            thumb.loading = "lazy";
         }
-
-        thumbnail.appendChild(thumb);
-        ring.appendChild(thumbnail);
+        thumbnail.append(thumb);
+        ring.append(thumbnail);
 
         const label = document.createElement("span");
         label.className = "story-name";
         label.textContent = story.repostedBy ? story.repostedBy + " reposted " + story.author : story.author;
 
         card.append(ring, label);
-
-        // The Add Story tile remains first.
-        const addTile = storiesList.querySelector(".add-story");
-        addTile.insertAdjacentElement("afterend", card);
-
-        card.addEventListener("click", () => openStoryViewer(story));
+        card.addEventListener("click", () => openStoryViewer(index, card));
+        return card;
     }
 
-    function openStoryViewer(story) {
+    function openStoryViewer(index, trigger) {
+        const queue = [...storyItems];
+        const openedId = queue[index].id;
         const viewer = document.createElement("dialog");
         viewer.className = "story-viewer";
-        viewer.setAttribute("aria-label", "Story by " + story.author);
+        viewer.innerHTML = '<div class="story-viewer-shell">' +
+            '<div class="story-viewer-top">' +
+                '<div><strong id="story-viewer-title"></strong><p class="story-position" aria-live="polite"></p></div>' +
+                '<button type="button" class="story-viewer-close" aria-label="Close story">×</button>' +
+            '</div>' +
+            '<progress class="story-track" aria-hidden="true"></progress>' +
+            '<div class="story-stage"></div>' +
+            '<p class="story-caption"></p>' +
+            '<div class="story-viewer-navigation" aria-label="Story navigation">' +
+                '<button type="button" class="auth-secondary" data-story-step="-1">Previous</button>' +
+                '<button type="button" class="auth-secondary" data-story-step="1">Next</button>' +
+            '</div>' +
+            '<div class="story-owner-actions"></div>' +
+        '</div>';
+        viewer.setAttribute("aria-labelledby", "story-viewer-title");
+        const title = viewer.querySelector("#story-viewer-title");
+        const position = viewer.querySelector(".story-position");
+        const track = viewer.querySelector(".story-track");
+        const stage = viewer.querySelector(".story-stage");
+        const caption = viewer.querySelector(".story-caption");
+        const actions = viewer.querySelector(".story-owner-actions");
+        const previous = viewer.querySelector('[data-story-step="-1"]');
+        const next = viewer.querySelector('[data-story-step="1"]');
+        const close = viewer.querySelector(".story-viewer-close");
+        let swipeStart;
+        let swiped = false;
 
-        const topBar = document.createElement("div");
-        topBar.className = "story-viewer-top";
+        function showCurrentStory() {
+            const story = queue[index];
+            title.textContent = story.author;
+            position.textContent = "Story " + (index + 1) + " of " + queue.length;
+            track.max = queue.length;
+            track.value = index + 1;
+            previous.disabled = index === 0;
+            next.textContent = index === queue.length - 1 ? "Done" : "Next";
+            caption.textContent = story.caption;
+            caption.hidden = !story.caption;
 
-        const title = document.createElement("span");
-        title.textContent = story.author;
+            const video = story.type.startsWith("video/");
+            const media = document.createElement(video ? "video" : "img");
+            media.className = "story-viewer-media";
+            media.src = story.url;
+            media.draggable = false;
+            if (video) {
+                media.controls = true;
+                media.autoplay = true;
+                media.playsInline = true;
+            } else {
+                media.alt = "Story by " + story.author;
+            }
+            stage.querySelector("video")?.pause();
+            stage.replaceChildren(media);
 
-        const close = document.createElement("button");
-        close.type = "button";
-        close.className = "story-viewer-close";
-        close.textContent = "×";
-        close.setAttribute("aria-label", "Close story");
-
-        topBar.append(title, close);
-
-        const media = document.createElement(story.type.startsWith("video/") ? "video" : "img");
-        media.className = "story-viewer-media";
-        media.src = story.url;
-        media.alt = "Story";
-
-        if (story.type.startsWith("video/")) {
-            media.controls = true;
-            media.autoplay = true;
-            media.playsInline = true;
-        }
-
-        const caption = document.createElement("p");
-        caption.className = "story-caption";
-        caption.textContent = story.caption;
-        caption.hidden = !story.caption;
-        viewer.append(topBar, media, caption);
-        const repost = campusButton(story.repostOwn ? "Undo story repost" : "Repost story", async () => {
-            await campusApi("stories", { action: "repost", id: story.id, enabled: !story.repostOwn });
-            viewer.close();
-            await refreshStories();
-        });
-        if (!story.own) viewer.append(repost);
-        if (story.own) {
-            const controls = document.createElement("div");
-            controls.className = "story-controls";
-            controls.append(campusButton("Edit caption", () => {
-                editCaption(controls, story.caption, 250, async value => {
-                    await campusApi("stories", { action: "edit", id: story.id, caption: value });
-                    story.caption = value.trim();
-                    caption.textContent = story.caption;
-                    caption.hidden = !story.caption;
+            viewer.querySelector(".caption-editor")?.remove();
+            actions.replaceChildren();
+            if (story.own) {
+                actions.append(campusButton("Edit caption", () => {
+                    editCaption(actions, story.caption, 250, async value => {
+                        await campusApi("stories", { action: "edit", id: story.id, caption: value });
+                        story.caption = value.trim();
+                        if (queue[index] === story) {
+                            caption.textContent = story.caption;
+                            caption.hidden = !story.caption;
+                        }
+                        await refreshStories();
+                    });
+                }), campusButton("Delete story", async () => {
+                    if (!window.confirm("Permanently delete this story?")) return;
+                    await campusApi("stories", { action: "delete", id: story.id });
+                    viewer.close();
                     await refreshStories();
-                });
-            }), campusButton("Delete story", async () => {
-                if (!window.confirm("Permanently delete this story?")) return;
-                await campusApi("stories", { action: "delete", id: story.id });
-                viewer.remove();
-                await refreshStories();
-            }));
-            viewer.append(controls);
+                }));
+            } else {
+                actions.append(campusButton(story.repostOwn ? "Undo story repost" : "Repost story", async () => {
+                    await campusApi("stories", { action: "repost", id: story.id, enabled: !story.repostOwn });
+                    viewer.close();
+                    await refreshStories();
+                }));
+            }
+
+            recordStoryOpen(story);
         }
-        document.body.appendChild(viewer);
-        viewer.showModal();
-        viewer.addEventListener("close", () => viewer.remove());
 
-        close.addEventListener("click", () => viewer.remove());
+        function step(direction) {
+            if (index + direction < 0) return;
+            if (index + direction >= queue.length) {
+                viewer.close();
+                return;
+            }
+            index += direction;
+            showCurrentStory();
+        }
 
+        previous.addEventListener("click", () => {
+            step(-1);
+            if (previous.disabled) next.focus();
+        });
+        next.addEventListener("click", () => step(1));
+        close.addEventListener("click", () => viewer.close());
         viewer.addEventListener("click", event => {
-            if (event.target === viewer) viewer.remove();
+            if (event.target === viewer) viewer.close();
+        });
+        viewer.addEventListener("keydown", event => {
+            if (event.target.closest("input, textarea, select, video") || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+            event.preventDefault();
+            step(event.key === "ArrowLeft" ? -1 : 1);
         });
 
-        close.focus();
-        viewer.addEventListener("keydown", event => {
-            if (event.key === "Escape") viewer.remove();
+        stage.addEventListener("pointerdown", event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            swiped = false;
+            swipeStart = undefined;
+            const video = event.target.closest("video");
+            if (video && event.clientY >= video.getBoundingClientRect().bottom - 45) return;
+            swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
         });
+        stage.addEventListener("pointercancel", () => { swipeStart = undefined; });
+        stage.addEventListener("pointerup", event => {
+            if (swipeStart?.id !== event.pointerId) return;
+            const dx = event.clientX - swipeStart.x;
+            const dy = event.clientY - swipeStart.y;
+            swipeStart = undefined;
+            if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+            swiped = true;
+            step(dx < 0 ? 1 : -1);
+        });
+        stage.addEventListener("click", event => {
+            if (swiped || event.target.closest("video")) return;
+            const bounds = stage.getBoundingClientRect();
+            step(event.clientX < bounds.left + bounds.width / 2 ? -1 : 1);
+        });
+
+        viewer.addEventListener("close", () => {
+            stage.querySelector("video")?.pause();
+            viewer.remove();
+            const replacement = [...storiesList.querySelectorAll("[data-story-index]")]
+                .find(card => storyItems[Number(card.dataset.storyIndex)].id === openedId);
+            (trigger.isConnected ? trigger : replacement || storySummary).focus();
+        }, { once: true });
+        document.body.append(viewer);
+        showCurrentStory();
+        viewer.showModal();
+        close.focus();
     }
 
     async function refreshStories() {
+        const request = ++storyRequest;
         const stories = await campusApi("stories");
-        storiesList.querySelectorAll(".own-story").forEach(story => story.remove());
-        stories.reverse().forEach(renderStory);
+        if (request !== storyRequest) return;
+        storyItems = stories;
+        const present = new Set(storyItems.map(story => story.id));
+        for (const id of openedStories) {
+            if (!present.has(id)) openedStories.delete(id);
+        }
+        storiesList.querySelectorAll("[data-story-index]").forEach(card => card.remove());
+        storiesList.append(...storyItems.map(renderStory));
+        updateStoryRings();
     }
     refreshStories().catch(campusError);
+    storySummary.parentElement.addEventListener("toggle", () => {
+        if (storySummary.parentElement.open) refreshStories().catch(campusError);
+    });
 
     storyUpload?.addEventListener("change", () => {
         const file = storyUpload.files[0];
