@@ -1269,3 +1269,36 @@ dialog.story-viewer[open] { display: block; }
 .story-viewer button.auth-secondary:hover:not(:disabled) { background: #344c40; color: #fff; }
 .story-viewer button.auth-secondary:disabled { opacity: .45; }
 .story-viewer :is(button, input, textarea):focus-visible { outline: 2px solid var(--story-accent); outline-offset: 2px; }
+
+/* Post options stay anchored to the trigger without moving the timeline. */
+.social-shell .post-menu-open { position: relative; z-index: 4; overflow: visible; }
+.social-shell .post-header { position: relative; }
+.social-shell .post-header .more-button { min-width: 44px; min-height: 44px; border-radius: 8px; }
+.social-shell .post-header .more-button[aria-expanded="true"] { background: var(--surface-hover); color: var(--accent); }
+.social-shell .post-header .post-menu {
+    position: absolute;
+    z-index: 5;
+    inset: 100% 0 auto auto;
+    display: grid;
+    width: min(208px, 100%);
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--social-paper);
+    box-shadow: 0 8px 28px #0004;
+}
+.social-shell .post-header .post-menu > button {
+    display: block;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text);
+    text-align: start;
+    font: 650 .83rem system-ui, sans-serif;
+}
+.social-shell .post-header .post-menu > button:hover { background: var(--surface-hover); }
+.social-shell .post-header .post-menu > .post-menu-danger { color: #ad263d; }
+.social-shell.dark-mode .post-header .post-menu > .post-menu-danger { color: #ffb0bb; }

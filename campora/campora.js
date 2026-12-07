@@ -272,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
         menu.type = "button";
         menu.textContent = "•••";
         menu.setAttribute("aria-label", "Post options");
+        menu.setAttribute("aria-expanded", "false");
 
         header.append(avatar, author, menu);
 
@@ -436,6 +437,31 @@ document.addEventListener("DOMContentLoaded", () => {
     // ---------- LIKE, COMMENT, SHARE ----------
 
    
+let openPostOptions;
+
+function closePostOptions(restoreFocus = false) {
+    if (!openPostOptions) return;
+    const { post, button, menu } = openPostOptions;
+    openPostOptions = undefined;
+    menu.remove();
+    post.classList.remove("post-menu-open");
+    button.setAttribute("aria-expanded", "false");
+    if (restoreFocus && button.isConnected) button.focus();
+}
+
+document.addEventListener("pointerdown", event => {
+    if (openPostOptions && !openPostOptions.menu.contains(event.target) && !openPostOptions.button.contains(event.target)) closePostOptions();
+});
+document.addEventListener("focusin", event => {
+    if (openPostOptions && !openPostOptions.menu.contains(event.target) && !openPostOptions.button.contains(event.target)) closePostOptions();
+});
+document.addEventListener("keydown", event => {
+    if (openPostOptions?.menu.isConnected && event.key === "Escape") {
+        event.preventDefault();
+        closePostOptions(true);
+    }
+});
+
 function connectPostActions(post, record) {
     const likeButton = post.querySelector(".like-button");
     const commentButton = post.querySelector(".comment-button");
@@ -574,15 +600,19 @@ function connectPostActions(post, record) {
     // POST OPTIONS
     post.querySelector(".more-button")?.addEventListener("click", event => {
         const button = event.currentTarget;
-        let menu = post.querySelector(".post-menu");
-
-        if (menu) {
-            menu.remove();
+        if (openPostOptions?.button === button) {
+            closePostOptions(true);
             return;
         }
+        closePostOptions();
 
-        menu = document.createElement("div");
+        const menu = document.createElement("div");
         menu.className = "post-menu";
+        menu.setAttribute("role", "group");
+        menu.setAttribute("aria-label", "Post actions");
+        const dismiss = () => {
+            if (openPostOptions?.menu === menu) closePostOptions();
+        };
 
         const reportButton = document.createElement("button");
         reportButton.type = "button";
@@ -597,7 +627,7 @@ function connectPostActions(post, record) {
 
         menu.appendChild(reportButton);
         if (record.own) menu.append(campusButton("Edit caption", () => {
-            menu.remove();
+            dismiss();
             editCaption(post.querySelector(".post-header"), record.text, 3000, async value => {
                 const updated = await campusApi("posts/" + record.id + "/edit", { text: value });
                 record.text = updated.text;
@@ -616,6 +646,7 @@ function connectPostActions(post, record) {
         if (record.own || window.camporaModerator) menu.append(campusButton("Delete post", async () => {
             if (!window.confirm("Permanently delete this post and its comments?")) return;
             await campusApi("posts/" + record.id + "/delete", {});
+            dismiss();
             document.querySelectorAll("[data-post-id]").forEach(item => {
                 if (item.dataset.postId === record.id) item.remove();
             });
@@ -623,18 +654,25 @@ function connectPostActions(post, record) {
             if (record.listing && lostFoundList.closest(".tab-page").classList.contains("active")) await loadLostFound();
         }));
         if (!record.own && record.authorId) {
-            for (const [kind, label] of [["mute", "Mute posts from "], ["block", "Block "]]) {
-                menu.append(campusButton(label + record.author, async () => {
+            for (const [kind, label] of [["mute", "Mute posts"], ["block", "Block account"]]) {
+                const action = campusButton(label, async () => {
                     if (kind === "block" && !window.confirm("Block " + record.author + " and remove your connection?")) return;
                     await campusApi("people-preferences", { peer: record.authorId, kind, enabled: true });
+                    dismiss();
                     document.querySelectorAll("[data-post-id]").forEach(item => {
                         if (item.dataset.authorId === record.authorId) item.remove();
                     });
                     await window.refreshCampusFeed();
-                }));
+                });
+                if (kind === "block") action.classList.add("post-menu-danger");
+                menu.append(action);
             }
         }
-        post.querySelector(".post-header").after(menu);
+        post.querySelector(".post-header").append(menu);
+        post.classList.add("post-menu-open");
+        button.setAttribute("aria-expanded", "true");
+        openPostOptions = { post, button, menu };
+        menu.querySelector("button").focus({ preventScroll: true });
     });
 }
 
