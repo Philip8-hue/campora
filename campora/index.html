@@ -13,7 +13,7 @@
     <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 </head>
 
-<body class="campus-redesign social-shell">
+<body class="campus-redesign social-shell dark-mode">
     <svg class="social-symbols" aria-hidden="true" width="0" height="0">
         <symbol id="campora-icon-home" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H3z M9 20v-6h6v6"/></symbol>
         <symbol id="campora-icon-explore" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z M16 8l-2 6-6 2 2-6z"/></symbol>
@@ -36,10 +36,6 @@
     <header class="sidebar site-header">
         <div class="site-header-inner">
             <a href="/" class="logo campora-brand" data-nav="home"><img src="/favicon.png" alt="">campora<span>.</span></a>
-            <button class="mobile-alert-button" type="button" data-nav="notifications" aria-label="Notifications">
-                <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-notifications"></use></svg>
-                <span class="notification-badge" data-notification-count hidden></span>
-            </button>
             <button type="button" class="mobile-menu-button" aria-expanded="false" aria-controls="campusNavigation">Menu</button>
             <nav class="campus-navigation" id="campusNavigation" aria-label="Campus navigation">
                 <div class="nav-section">
@@ -130,22 +126,24 @@
                 
                 <header class="feed-masthead">
                     <h1 class="campus-feed-title">Campus feed</h1>
+                    <div class="timeline-controls">
+                        <div class="feed-filters" role="group" aria-label="Filter campus feed">
+                            <button type="button" class="filter-chip active" data-feed-view="all" aria-pressed="true">All posts</button>
+                            <button type="button" class="filter-chip" data-feed-view="following" aria-pressed="false">Following</button>
+                            <button type="button" class="filter-chip" data-feed-view="anonymous" aria-pressed="false">Anonymous</button>
+                        </div>
+                        <details class="stories-section">
+                            <summary>Stories</summary>
+                            <div class="stories-list" aria-label="Campus stories">
+                                <label class="story-card add-story">
+                                    <input type="file" id="storyUpload" accept="image/*,video/*">
+                                    <span class="add-story-icon">+</span>
+                                    <span>Add story</span>
+                                </label>
+                            </div>
+                        </details>
+                    </div>
                 </header>
-
-                <!-- STORIES -->
-                <section class="stories-section">
-                    <div class="section-heading">
-                        <h2>Stories</h2>
-                    </div>
-
-                    <div class="stories-list">
-                        <label class="story-card add-story">
-                            <input type="file" id="storyUpload" accept="image/*,video/*">
-                            <span class="add-story-icon">+</span>
-                            <span>Add story</span>
-                        </label>
-                    </div>
-                </section>
 
                 <!-- POST COMPOSER -->
                 <section class="composer card">
@@ -164,15 +162,7 @@
                 </section>
 
                 <!-- POST FEED -->
-                <section class="feed-section">
-                    <div class="section-heading">
-                        <h2>Posts</h2>
-                        <div class="feed-filters">
-                            <button type="button" class="filter-chip active" id="feedFilterAll" aria-pressed="true">All posts</button>
-                            <button type="button" class="filter-chip" id="feedFilterConfessions" aria-pressed="false">Anonymous</button>
-                        </div>
-                    </div>
-
+                <section class="feed-section" aria-label="Campus posts">
                     <p id="emptyFeed">No posts yet. Start the conversation with a photo or campus update.</p>
                 </section>
             </div>
@@ -555,10 +545,13 @@
     <nav class="social-dock" aria-label="Quick navigation">
         <button type="button" data-nav="home" aria-current="page" class="active"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-home"></use></svg><span>Feed</span></button>
         <button type="button" data-nav="explore"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-explore"></use></svg><span>Explore</span></button>
-        <button type="button" data-create-post><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-create"></use></svg><span>New post</span></button>
         <button type="button" data-nav="messages"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-messages"></use></svg><span>Messages</span></button>
+        <button type="button" data-nav="notifications"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-notifications"></use></svg><span>Alerts</span><span class="notification-badge" data-notification-count hidden></span></button>
         <button type="button" data-nav="profile"><svg class="social-icon" aria-hidden="true"><use href="#campora-icon-profile"></use></svg><span>Profile</span></button>
     </nav>
+    <button type="button" class="timeline-compose" data-create-post aria-label="New post">
+        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-create"></use></svg><span>Post</span>
+    </button>
 
     <dialog id="message-report-dialog" class="composer-modal" aria-labelledby="message-report-title">
         <form id="message-report-form">

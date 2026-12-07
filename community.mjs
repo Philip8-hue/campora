@@ -192,15 +192,22 @@ export async function createCommunity(db, approvedStudent) {
                 return { data: await postViews(rows, owner) };
             }
             if (path === '/api/feed') {
-                const rows = params.get('media') === 'video'
-                    ? await db.prepare(`SELECT posts.* FROM posts JOIN media ON media.id = posts.media WHERE media.type LIKE 'video/%' AND posts.id NOT IN (SELECT id FROM hidden_posts) AND ${visibleAuthor('posts.owner')} ORDER BY posts.created DESC LIMIT 100`).all(owner, owner)
-                    : await db.prepare(`SELECT * FROM posts WHERE id NOT IN (SELECT id FROM hidden_posts) AND ${visibleAuthor('posts.owner')} ORDER BY created DESC, id DESC LIMIT 100`).all(owner, owner);
+                const following = params.get('view') === 'following';
+                const anonymous = params.get('view') === 'anonymous';
+                const video = params.get('media') === 'video' ? "AND EXISTS (SELECT 1 FROM media WHERE media.id = posts.media AND media.type LIKE 'video/%')" : '';
+                const category = anonymous ? 'AND posts.anonymous = 1' : following ? 'AND posts.anonymous = 0' : '';
+                const follows = author => following ? `AND EXISTS (SELECT 1 FROM follows WHERE owner = ? AND target = ${author})` : '';
+                const followedBy = following ? [owner] : [];
+                const rows = await db.prepare(`SELECT posts.* FROM posts
+                    WHERE posts.id NOT IN (SELECT id FROM hidden_posts) AND ${visibleAuthor('posts.owner')}
+                    ${video} ${category} ${follows('posts.owner')}
+                    ORDER BY posts.created DESC, posts.id DESC LIMIT 100`).all(owner, owner, ...followedBy);
                 const shares = await db.prepare(`SELECT posts.*, reposts.created AS shared_at, profiles.name AS shared_by
                     FROM reposts JOIN posts ON posts.id = reposts.post LEFT JOIN profiles ON profiles.id = reposts.owner
                     WHERE posts.id NOT IN (SELECT id FROM hidden_posts)
                     AND ${visibleAuthor('posts.owner')} AND ${visibleAuthor('reposts.owner')}
-                    ${params.get('media') === 'video' ? "AND EXISTS (SELECT 1 FROM media WHERE media.id = posts.media AND media.type LIKE 'video/%')" : ''}
-                    ORDER BY reposts.created DESC LIMIT 100`).all(owner, owner, owner, owner);
+                    ${video} ${category} ${follows('reposts.owner')}
+                    ORDER BY reposts.created DESC LIMIT 100`).all(owner, owner, owner, owner, ...followedBy);
                 const reposted = await Promise.all(shares.map(async row => {
                     const view = await postView(row, owner);
                     return view && { ...view, repostedBy: row.shared_by || 'Anchor student', sharedAt: Number(row.shared_at) };

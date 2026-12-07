@@ -48,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // ---------- CREATE POST MODAL ----------
 
-    function openComposer(mode = "post") {
+    function openComposer(mode = "post", draft = "", trigger = document.activeElement) {
         document.querySelector(".composer-modal-overlay")?.remove();
 
         const isConfession = mode === "confession";
@@ -73,6 +73,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 </header>
 
                 <form class="composer-form">
+                    ${mode === "post" ? `
+                        <div class="composer-modes" aria-label="Post type">
+                            <button type="button" class="auth-secondary" data-composer-mode="poll">Start a poll</button>
+                            <button type="button" class="auth-secondary" data-composer-mode="confession">Post anonymously</button>
+                        </div>
+                    ` : ""}
                     <div class="composer-identity">
                         <div class="avatar">${isConfession ? "A" : "Y"}</div>
                         <div>
@@ -119,6 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const form = overlay.querySelector(".composer-form");
         const textarea = overlay.querySelector(".composer-textarea");
+        textarea.value = draft;
         addEmojiPicker(textarea);
         const fileInput = overlay.querySelector(".composer-file");
         const preview = overlay.querySelector(".composer-media-preview");
@@ -126,13 +133,12 @@ document.addEventListener("DOMContentLoaded", () => {
         let previewURL = null;
 
         textarea.addEventListener("input", () => textarea.setCustomValidity(""));
-        const trigger = document.activeElement;
         textarea.focus();
-        function closeComposer() {
+        function closeComposer(restoreFocus = true) {
             if (previewURL) URL.revokeObjectURL(previewURL);
             document.removeEventListener("keydown", closeOnEscape);
             overlay.remove();
-            trigger?.focus();
+            if (restoreFocus) trigger?.focus();
         }
 
         function closeOnEscape(event) {
@@ -145,9 +151,18 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         document.addEventListener("keydown", closeOnEscape);
 
+        for (const button of form.querySelectorAll("[data-composer-mode]")) {
+            button.addEventListener("click", () => {
+                const text = textarea.value;
+                closeComposer(false);
+                openComposer(button.dataset.composerMode, text, trigger);
+            });
+        }
+
         fileInput?.addEventListener("change", () => {
             textarea.setCustomValidity("");
             selectedFile = fileInput.files[0];
+            form.querySelectorAll("[data-composer-mode]").forEach(button => { button.disabled = Boolean(selectedFile); });
             if (previewURL) URL.revokeObjectURL(previewURL);
             previewURL = null;
             preview.replaceChildren();
@@ -157,6 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!selectedFile.type.startsWith("image/") &&
                 (listingKind || !selectedFile.type.startsWith("video/"))) {
                 selectedFile = null;
+                form.querySelectorAll("[data-composer-mode]").forEach(button => { button.disabled = false; });
                 fileInput.value = "";
                 preview.textContent = listingKind ? "Choose an image." : "Choose an image or video.";
                 return;
@@ -179,6 +195,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 URL.revokeObjectURL(previewURL);
                 previewURL = null;
                 selectedFile = null;
+                form.querySelectorAll("[data-composer-mode]").forEach(button => { button.disabled = false; });
                 fileInput.value = "";
                 preview.replaceChildren();
                 fileInput.closest("label").scrollIntoView({ block: "nearest" });
@@ -208,12 +225,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (isPoll && pollData.options.some(option => !option)) return;
 
             campusAction(form.querySelector('[type="submit"]'), async () => {
-                const saved = await campusApi("feed", {
+                await campusApi("feed", {
                     text, anonymous, file: await campusUpload(selectedFile), poll: pollData?.options, listingKind
                 });
-                renderPost(saved);
-                applyFeedFilter();
                 closeComposer();
+                await refreshFeed();
                 if (listingKind) await loadLostFound();
             });
         });
@@ -362,15 +378,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
         post.append(actions);
 
-        if (!savedView) feed.querySelector(".section-heading").insertAdjacentElement("afterend", post);
+        if (!savedView) document.getElementById("emptyFeed").insertAdjacentElement("afterend", post);
         connectPostActions(post, record);
         return post;
     }
 
+    const feedFilters = [...document.querySelectorAll("[data-feed-view]")];
+    let feedView = "all";
+    let feedRequest = 0;
     async function refreshFeed() {
+        const request = ++feedRequest;
+        const view = feedView;
         const sharedId = new URLSearchParams(window.location.search).get("post");
-        const posts = await campusApi("feed");
-        if (sharedId) {
+        const posts = await campusApi("feed?view=" + view);
+        if (view === "all" && sharedId) {
             try {
                 const shared = await campusApi("post?id=" + encodeURIComponent(sharedId));
                 const existing = posts.findIndex(post => post.id === shared.id);
@@ -378,25 +399,34 @@ document.addEventListener("DOMContentLoaded", () => {
                 posts.unshift(shared);
             } catch (error) { campusError(error); }
         }
+        if (request !== feedRequest) return;
         feed.querySelectorAll("[data-post-id]").forEach(post => post.remove());
-        document.getElementById("emptyFeed").hidden = posts.length > 0;
+        const emptyFeed = document.getElementById("emptyFeed");
+        emptyFeed.hidden = posts.length > 0;
+        emptyFeed.textContent = {
+            all: "No posts yet. Start the conversation with a campus update.",
+            following: "No posts from people you follow yet. Use Search to find other students.",
+            anonymous: "No anonymous posts yet. You can write one from the post composer."
+        }[view];
         posts.reverse().forEach(post => renderPost(post));
-        applyFeedFilter();
     }
 
-    const feedFilters = [...document.querySelectorAll(".feed-filters button")];
-    function applyFeedFilter() {
-        const confessions = document.getElementById("feedFilterConfessions").classList.contains("active");
-        feed.querySelectorAll("[data-post-id]").forEach(post => {
-            post.hidden = confessions && post.dataset.anonymous !== "true";
-        });
-    }
     feedFilters.forEach(button => button.addEventListener("click", () => {
+        if (feedView === button.dataset.feedView) return;
+        feedView = button.dataset.feedView;
         feedFilters.forEach(filter => {
             filter.classList.toggle("active", filter === button);
             filter.setAttribute("aria-pressed", String(filter === button));
         });
-        applyFeedFilter();
+        feed.querySelectorAll("[data-post-id]").forEach(post => post.remove());
+        const emptyFeed = document.getElementById("emptyFeed");
+        emptyFeed.hidden = false;
+        emptyFeed.textContent = "Loading posts…";
+        refreshFeed().catch(error => {
+            if (feedView !== button.dataset.feedView) return;
+            emptyFeed.textContent = "Could not load posts. Open the feed to try again.";
+            campusError(error);
+        });
     }));
 
     window.refreshCampusFeed = refreshFeed;
@@ -1490,10 +1520,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    if (localStorage.getItem((window.camporaAccountId + ":camporaDarkMode")) === "true") {
-        document.body.classList.add("dark-mode");
-        if (darkModeToggle) darkModeToggle.checked = true;
-    }
+    const useDarkMode = localStorage.getItem(window.camporaAccountId + ":camporaDarkMode") !== "false";
+    document.body.classList.toggle("dark-mode", useDarkMode);
+    if (darkModeToggle) darkModeToggle.checked = useDarkMode;
 
     // Initial view sync
     if (new URLSearchParams(location.search).has("notifications")) switchTab("notifications");
