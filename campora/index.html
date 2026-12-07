@@ -68,7 +68,7 @@
                         <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-reels"></use></svg><span>Reels</span>
                     </a>
                     <a href="#" class="nav-link" data-nav="live">
-                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-live"></use></svg><span>Campus chat</span>
+                        <svg class="social-icon" aria-hidden="true"><use href="#campora-icon-live"></use></svg><span>Live</span>
                     </a>
                 </div>
                 <div class="nav-section">
@@ -255,26 +255,34 @@
             <!-- 5. LIVE TAB PAGE                               -->
             <!-- ============================================== -->
             <div id="tab-live" class="tab-page">
-                <div class="section-heading">
-                    <h2>Campus discussion</h2>
-                </div>
-
-                <section class="campus-tools">
-                    <h3>Live video</h3>
-                    <form id="broadcastForm">
-                        <label for="broadcastTitle">Broadcast title</label>
+                <section class="campus-live" aria-labelledby="campusLiveTitle">
+                    <header class="section-topbar campus-live-heading">
+                        <h2 id="campusLiveTitle">Campus Live</h2>
+                        <button type="button" id="openBroadcastSetup" class="primary-button" aria-controls="broadcastForm" aria-expanded="false">Go live</button>
+                    </header>
+                    <form id="broadcastForm" hidden>
+                        <label for="broadcastTitle">Give your live stream a title</label>
                         <input id="broadcastTitle" maxlength="120" required>
-                        <button class="primary-button">Go live</button>
+                        <button class="primary-button">Start streaming</button>
                     </form>
-                    <video id="broadcastVideo" autoplay playsinline controls hidden></video>
-                    <button id="stopBroadcast" class="auth-secondary" hidden>Leave broadcast</button>
+                    <section id="broadcastStage" aria-labelledby="broadcastNowTitle" hidden>
+                        <header class="broadcast-stage-header">
+                            <div>
+                                <span class="broadcast-live-label">Live</span>
+                                <h3 id="broadcastNowTitle"></h3>
+                            </div>
+                            <button type="button" id="stopBroadcast" class="auth-secondary">Leave stream</button>
+                        </header>
+                        <video id="broadcastVideo" autoplay playsinline controls></video>
+                    </section>
                     <p id="broadcastStatus" role="status"></p>
-                    <div id="broadcastRooms"></div>
+                    <h3 class="broadcast-list-title">Live now</h3>
+                    <div id="broadcastRooms" aria-label="Active live streams"></div>
                 </section>
                 <div class="live-stream-container campus-chat-only">
                     <div class="live-chat-panel">
                         <div class="live-chat-header">
-                            <span>Live Discussion</span>
+                            <span>Campus discussion</span>
                             
                         </div>
 
@@ -448,9 +456,7 @@
                     <div class="profile-cover"></div>
 
                     <div class="social-profile-picture-wrap">
-                        <img id="socialProfilePicture"
-                            src="/favicon.png"
-                            alt="Student profile picture">
+                        <div id="socialProfilePicture" aria-hidden="true"></div>
                     </div>
 
                     <div class="profile-actions">

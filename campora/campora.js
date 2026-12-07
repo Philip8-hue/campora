@@ -250,7 +250,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const avatar = document.createElement("div");
         avatar.className = "avatar";
-        avatar.textContent = authorName.charAt(0).toUpperCase();
+        if (anonymous) avatar.textContent = "A";
+        else renderCampusAvatar(avatar, authorName, record.authorPicture);
 
         const author = document.createElement("div");
         author.className = "post-author";
@@ -747,16 +748,7 @@ function connectPostActions(post, record) {
         const thumbnail = document.createElement("span");
         thumbnail.className = "story-thumbnail";
 
-        thumbnail.textContent = story.author.trim().split(/\s+/).slice(0, 2)
-            .map(word => [...word][0]).join("").toUpperCase();
-        if (story.picture) {
-            const avatar = document.createElement("img");
-            avatar.src = story.picture;
-            avatar.alt = "";
-            avatar.loading = "lazy";
-            avatar.addEventListener("error", () => avatar.remove(), { once: true });
-            thumbnail.append(avatar);
-        }
+        renderCampusAvatar(thumbnail, story.author, story.picture);
         ring.append(thumbnail);
 
         const label = document.createElement("span");
@@ -1396,8 +1388,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 button.className = "chat-thread-item";
                 const avatar = document.createElement("span");
                 avatar.className = "avatar";
-                avatar.setAttribute("aria-hidden", "true");
-                avatar.textContent = student.name.slice(0, 1).toUpperCase();
+                renderCampusAvatar(avatar, student.name, student.picture);
                 const info = document.createElement("span");
                 info.className = "chat-thread-info";
                 const heading = document.createElement("span");
@@ -1598,7 +1589,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = profile.name || "Your Name";
         const dept = profile.department || "Department not set";
         const bio = profile.bio || "";
-        const picture = profile.picture || DEFAULT_PICTURE;
 
         const elName = document.getElementById("socialProfileName");
         const elUsername = document.getElementById("socialProfileUsername");
@@ -1614,7 +1604,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (elBio) elBio.textContent = bio;
         if (elCampus) elCampus.textContent = CAMPUS_NAME;
         if (elDept) elDept.textContent = dept;
-        if (elPic) elPic.src = picture;
+        if (elPic) renderCampusAvatar(elPic, name, profile.picture);
         document.getElementById("profileFollowingCount").textContent = Number(profile.following).toLocaleString();
         document.getElementById("profileFollowersCount").textContent = Number(profile.followers).toLocaleString();
         document.getElementById("profileLikesCount").textContent = Number(profile.likes).toLocaleString();
@@ -1625,7 +1615,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const sbAvatar = document.getElementById("sidebarAvatar");
         if (sbName) sbName.textContent = name;
         if (sbCampus) sbCampus.textContent = CAMPUS_NAME;
-        if (sbAvatar) sbAvatar.textContent = name.charAt(0).toUpperCase();
+        if (sbAvatar) renderCampusAvatar(sbAvatar, name, profile.picture);
+        renderCampusAvatar(document.getElementById("composerAvatar"), name, profile.picture);
 
         if (document.getElementById("tab-profile").classList.contains("active")) await renderProfilePosts();
     }

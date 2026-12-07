@@ -120,7 +120,7 @@ export async function createCampusOperations(db, iceServers, approvedStudent) {
             }
         }
         if (method === 'GET') return { data: {
-            rooms: [...broadcasts].map(([id, room]) => ({ id, title: room.title, own: room.owner === owner })),
+            rooms: [...broadcasts].map(([id, room]) => ({ id, title: room.title, own: room.owner === owner, viewers: room.viewers.size })),
             iceServers
         } };
         if (method !== 'POST') return missing;

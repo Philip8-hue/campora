@@ -1,3 +1,25 @@
+function renderCampusAvatar(element, name, picture) {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    const initials = [words[0], words.length > 1 ? words.at(-1) : ""]
+        .map(word => [...(word || "")][0] || "").join("").toUpperCase();
+    const palette = ["#753ba4", "#a6422e", "#305f9c", "#246850", "#9b3c68", "#6f500d"];
+    const hash = [...name.normalize("NFC").trim().toLowerCase()]
+        .reduce((value, letter) => (Math.imul(value, 31) + letter.codePointAt(0)) >>> 0, 0);
+
+    element.classList.add("campus-avatar");
+    element.setAttribute("aria-hidden", "true");
+    element.style.setProperty("--avatar-fill", palette[hash % palette.length]);
+    element.textContent = initials || "?";
+
+    if (picture) {
+        const image = document.createElement("img");
+        image.alt = "";
+        image.addEventListener("error", () => image.remove(), { once: true });
+        image.src = picture;
+        element.append(image);
+    }
+}
+
 async function campusApi(path, data) {
     const response = await fetch("/api/" + path, data === undefined ? undefined : {
         method: "POST",

@@ -30,6 +30,15 @@ async function loadLeaderboard() {
 
 const broadcastForm = document.getElementById("broadcastForm");
 const video = document.getElementById("broadcastVideo");
+const broadcastStage = document.getElementById("broadcastStage");
+const openBroadcastSetup = document.getElementById("openBroadcastSetup");
+const broadcastTitle = document.getElementById("broadcastTitle");
+openBroadcastSetup.addEventListener("click", () => {
+    broadcastForm.hidden = !broadcastForm.hidden;
+    openBroadcastSetup.setAttribute("aria-expanded", String(!broadcastForm.hidden));
+    openBroadcastSetup.textContent = broadcastForm.hidden ? "Go live" : "Cancel";
+    if (!broadcastForm.hidden) broadcastTitle.focus();
+});
 const stopBroadcast = document.getElementById("stopBroadcast");
 const broadcastStatus = document.getElementById("broadcastStatus");
 let activeBroadcast;
@@ -50,10 +59,13 @@ function gatherIce(peer) {
 }
 
 function showBroadcast(active, message = "") {
-    video.hidden = !active;
-    stopBroadcast.hidden = !active;
-    stopBroadcast.textContent = active?.host ? "End broadcast" : "Leave broadcast";
-    broadcastForm.hidden = Boolean(active);
+    broadcastStage.hidden = !active;
+    openBroadcastSetup.hidden = Boolean(active);
+    openBroadcastSetup.setAttribute("aria-expanded", "false");
+    openBroadcastSetup.textContent = "Go live";
+    stopBroadcast.textContent = active?.host ? "End stream" : "Leave stream";
+    broadcastForm.hidden = true;
+    document.getElementById("broadcastNowTitle").textContent = active?.title || "";
     broadcastStatus.textContent = message;
 }
 
@@ -127,10 +139,10 @@ broadcastForm.addEventListener("submit", event => {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("Open Campora over HTTPS to use your camera.");
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         try {
-            const title = document.getElementById("broadcastTitle").value;
+            const title = broadcastTitle.value;
             const iceServers = await campusApi("ice");
             const room = await campusApi("broadcast", { action: "start", title });
-            const active = { ...room, iceServers, host: true, stream, connections: new Map() };
+            const active = { ...room, title, iceServers, host: true, stream, connections: new Map() };
             activeBroadcast = active;
             video.muted = true;
             video.srcObject = stream;
@@ -149,9 +161,10 @@ async function watchBroadcast(room) {
     const iceServers = await campusApi("ice");
     if (activeBroadcast) return;
     const peer = new RTCPeerConnection({ iceServers });
-    const active = { id: room.id, host: false, connections: new Map([["host", { peer }]]) };
+    const active = { id: room.id, title: room.title, host: false, connections: new Map([["host", { peer }]]) };
     activeBroadcast = active;
-    showBroadcast(active, "Connecting to the broadcast…");
+    showBroadcast(active, "Connecting to the stream…");
+    broadcastStage.scrollIntoView({ block: "nearest" });
     video.muted = true;
     peer.ontrack = event => { video.srcObject = event.streams[0]; };
     peer.onconnectionstatechange = () => {
@@ -187,11 +200,28 @@ async function loadBroadcasts() {
         if (container.dataset.rooms === key) return;
         container.dataset.rooms = key;
         container.replaceChildren(...rooms.map(room => {
-            const row = listingRow({ title: room.title });
-            if (!room.own) row.append(campusButton("Watch", () => watchBroadcast(room)));
+            const row = document.createElement("article");
+            row.className = "broadcast-room";
+            const info = document.createElement("div");
+            const live = document.createElement("span");
+            live.className = "broadcast-live-label";
+            live.textContent = "Live";
+            const title = document.createElement("h4");
+            title.textContent = room.title;
+            const viewers = document.createElement("p");
+            const count = room.viewers || 0;
+            viewers.textContent = room.own ? "Your stream" : count + (count === 1 ? " viewer" : " viewers");
+            info.append(live, title, viewers);
+            row.append(info);
+            if (!room.own) row.append(campusButton("Watch live", () => watchBroadcast(room)));
             return row;
         }));
-        if (!rooms.length) container.textContent = "No one is live right now.";
+        if (!rooms.length) {
+            const empty = document.createElement("p");
+            empty.className = "section-empty";
+            empty.textContent = "No one is live right now.";
+            container.append(empty);
+        }
     } finally { loadingRooms = false; }
 }
 

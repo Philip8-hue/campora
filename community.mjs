@@ -131,7 +131,7 @@ export async function createCommunity(db, approvedStudent) {
     async function postView(row, owner) {
         const options = JSON.parse(row.poll);
         const summary = await db.prepare(`
-            SELECT profiles.name AS author, media.type AS media_type, lost_found.kind AS listing_kind, lost_found.resolved AS listing_resolved,
+            SELECT profiles.name AS author, profiles.picture AS author_picture, media.type AS media_type, lost_found.kind AS listing_kind, lost_found.resolved AS listing_resolved,
                 (SELECT CAST(count(*) AS INTEGER) FROM reactions WHERE post = posts.id AND kind = 'like') AS likes,
                 (SELECT CAST(count(*) AS INTEGER) FROM comments WHERE post = posts.id) AS comments,
                 EXISTS (SELECT 1 FROM reactions WHERE post = posts.id AND owner = ? AND kind = 'like') AS liked,
@@ -149,6 +149,7 @@ export async function createCommunity(db, approvedStudent) {
             id: row.id, text: row.body, anonymous: Boolean(row.anonymous), own: row.owner === owner,
             authorId: row.anonymous ? null : row.owner,
             author: row.anonymous ? 'Anonymous Student' : author || 'Anchor student',
+            authorPicture: row.anonymous ? null : mediaUrl(summary.author_picture),
             created: Number(row.created), file: media_type ? { type: media_type, url: mediaUrl(row.media) } : null,
             listing: summary.listing_kind ? { kind: summary.listing_kind, resolved: Boolean(summary.listing_resolved) } : null,
             poll: options ? { options, votes: [first_votes, second_votes], choice } : null,
@@ -260,13 +261,13 @@ export async function createCommunity(db, approvedStudent) {
                 const previewJoin = contacts ? `LEFT JOIN messages recent ON recent.id = (
                     SELECT m.id FROM messages m WHERE (m.sender = ? AND m.recipient = accounts.id)
                     OR (m.recipient = ? AND m.sender = accounts.id) ORDER BY m.id DESC LIMIT 1)` : '';
-                const rows = await db.prepare(`SELECT accounts.id, accounts.email, profiles.name, profiles.department, profiles.username${previewColumns}
+                const rows = await db.prepare(`SELECT accounts.id, accounts.email, profiles.name, profiles.department, profiles.username, profiles.picture${previewColumns}
                     FROM accounts LEFT JOIN profiles USING (id) ${previewJoin} WHERE accounts.id != ? AND ${noBlock('accounts.id')}
                     AND accounts.id NOT IN (SELECT id FROM disabled_accounts) AND ${filter}
                     ORDER BY ${contacts ? 'CASE WHEN recent.id IS NULL THEN 1 ELSE 0 END, recent.id DESC, ' : ''}profiles.name, accounts.id LIMIT 50`)
                     .all(...(contacts ? [owner, owner] : []), owner, owner, owner, ...(contacts ? [owner, owner, owner, owner] : [search, search]));
                 return { data: await Promise.all(rows.filter(row => approvedStudent(row.email)).map(async row => ({
-                    id: row.id, name: row.name || 'Anchor student', department: row.department, username: row.username,
+                    id: row.id, name: row.name || 'Anchor student', department: row.department, username: row.username, picture: mediaUrl(row.picture),
                     latest: row.latest_at == null ? null : { text: row.latest_message?.slice(0, 160) || '', at: Number(row.latest_at), own: row.latest_sender === owner },
                     ...await messageAccess(owner, row.id)
                 }))) };

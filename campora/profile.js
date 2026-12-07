@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
         get("socialProfileUsername").textContent = profile.username ? "@" + profile.username : "";
         get("socialProfileBio").textContent = profile.bio || "";
         get("socialProfileDepartment").textContent = profile.department || "";
-        get("socialProfilePicture").src = profile.picture || "/favicon.png";
+        renderCampusAvatar(get("socialProfilePicture"), profile.name || "Anchor student", profile.picture);
         get("editSocialProfileBtn").hidden = !profile.own;
         get("followProfileBtn").hidden = profile.own;
         get("followProfileBtn").textContent = profile.followed ? "Unfollow" : "Follow";
