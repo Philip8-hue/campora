@@ -24,7 +24,21 @@ if (window.location.protocol === "file:") {
     document.getElementById("auth-local").hidden = false;
 }
 
+const passwordControls = [...document.querySelectorAll("[data-password-toggle]")];
+function setPasswordVisibility(button, visible) {
+    const input = document.getElementById(button.getAttribute("aria-controls"));
+    input.type = visible ? "text" : "password";
+    button.textContent = visible ? "Hide" : "Show";
+    button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+}
+
+for (const button of passwordControls) {
+    button.hidden = false;
+    button.addEventListener("click", () => setPasswordVisibility(button, button.textContent === "Show"));
+}
+
 function showForm(form, heading, description) {
+    passwordControls.forEach(button => setPasswordVisibility(button, false));
     for (const item of [loginForm, requestForm, verifyForm]) item.hidden = item !== form;
     title.textContent = heading;
     instructions.textContent = description;

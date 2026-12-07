@@ -29,7 +29,10 @@
                 <label for="login-email">Email address</label>
                 <input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
                 <label class="auth-next-label" for="login-password">Password</label>
-                <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+                <div class="auth-password-field">
+                    <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+                    <button class="auth-secondary" type="button" aria-controls="login-password" aria-label="Show password" data-password-toggle hidden>Show</button>
+                </div>
                 <div class="auth-actions">
                     <button class="primary-button" type="submit">Sign in</button>
                     <button class="auth-secondary" id="auth-create" type="button">Create account</button>
@@ -41,7 +44,10 @@
                 <input id="request-email" name="email" type="email" autocomplete="email" maxlength="254" required>
                 <fieldset id="signup-credentials" hidden disabled>
                     <label class="auth-next-label" for="signup-password">Campora password</label>
-                    <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="signup-password-help" required>
+                    <div class="auth-password-field">
+                        <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="signup-password-help" required>
+                        <button class="auth-secondary" type="button" aria-controls="signup-password" aria-label="Show password" data-password-toggle hidden>Show</button>
+                    </div>
                     <small id="signup-password-help">Use 8 to 128 characters.</small>
                 </fieldset>
                 <fieldset id="signup-details" hidden disabled>

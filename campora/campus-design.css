@@ -158,6 +158,15 @@
 .signin-entry p { color: var(--text-secondary); overflow-wrap: anywhere; font-size: .975rem; }
 .signin-entry .auth-content form { margin-top: 26px; }
 .signin-entry .auth-content .auth-next-label { margin-top: 14px; }
+.signin-entry .auth-password-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+.signin-entry .auth-password-field input { width: 100%; min-width: 0; }
+.signin-entry .auth-password-field button { min-width: 56px; min-height: 44px; }
+.signin-entry .auth-password-field button[hidden] { display: none; }
 .signin-entry fieldset { min-width: 0; border: 0; }
 .signin-entry :is(small, label span) { color: var(--muted); font-weight: 400; }
 .signin-entry .auth-content input {
