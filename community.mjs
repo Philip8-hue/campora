@@ -19,6 +19,10 @@ export async function createCommunity(db, approvedStudent) {
         CREATE TABLE IF NOT EXISTS profiles (id TEXT PRIMARY KEY, name TEXT, department TEXT, bio TEXT, picture TEXT);
         CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY, type TEXT, data ${db.postgres ? 'BYTEA' : 'BLOB'});
         CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, owner TEXT, body TEXT, anonymous INTEGER, poll TEXT, media TEXT, created BIGINT);
+        CREATE TABLE IF NOT EXISTS lost_found (
+            post TEXT PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL CHECK (kind IN ('lost', 'found')), resolved INTEGER NOT NULL DEFAULT 0
+        );
         CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, owner TEXT, media TEXT, created BIGINT);
         CREATE TABLE IF NOT EXISTS story_captions (id TEXT PRIMARY KEY, caption TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS reactions (post TEXT, owner TEXT, kind TEXT, value INTEGER, PRIMARY KEY(post, owner, kind));
@@ -122,7 +126,7 @@ export async function createCommunity(db, approvedStudent) {
     async function postView(row, owner) {
         const options = JSON.parse(row.poll);
         const summary = await db.prepare(`
-            SELECT profiles.name AS author, media.type AS media_type,
+            SELECT profiles.name AS author, media.type AS media_type, lost_found.kind AS listing_kind, lost_found.resolved AS listing_resolved,
                 (SELECT CAST(count(*) AS INTEGER) FROM reactions WHERE post = posts.id AND kind = 'like') AS likes,
                 (SELECT CAST(count(*) AS INTEGER) FROM comments WHERE post = posts.id) AS comments,
                 EXISTS (SELECT 1 FROM reactions WHERE post = posts.id AND owner = ? AND kind = 'like') AS liked,
@@ -131,6 +135,7 @@ export async function createCommunity(db, approvedStudent) {
                 (SELECT CAST(count(*) AS INTEGER) FROM reactions WHERE post = posts.id AND kind = 'vote' AND value = 0) AS first_votes,
                 (SELECT CAST(count(*) AS INTEGER) FROM reactions WHERE post = posts.id AND kind = 'vote' AND value = 1) AS second_votes
             FROM posts LEFT JOIN profiles ON profiles.id = posts.owner LEFT JOIN media ON media.id = posts.media
+            LEFT JOIN lost_found ON lost_found.post = posts.id
             WHERE posts.id = ?
         `).get(owner, owner, owner, row.id);
         if (!summary) return null;
@@ -140,6 +145,7 @@ export async function createCommunity(db, approvedStudent) {
             authorId: row.anonymous ? null : row.owner,
             author: row.anonymous ? 'Anonymous Student' : author || 'Anchor student',
             created: Number(row.created), file: media_type ? { type: media_type, url: mediaUrl(row.media) } : null,
+            listing: summary.listing_kind ? { kind: summary.listing_kind, resolved: Boolean(summary.listing_resolved) } : null,
             poll: options ? { options, votes: [first_votes, second_votes], choice } : null,
             likes, comments, liked: Boolean(liked), saved: Boolean(saved),
             reposted: Boolean(await db.prepare('SELECT 1 FROM reposts WHERE owner = ? AND post = ?').get(owner, row.id))
@@ -174,6 +180,12 @@ export async function createCommunity(db, approvedStudent) {
                 const post = await postById(params.get('id'), owner);
                 const view = post && await postView(post, owner);
                 return view ? { data: view } : missing;
+            }
+            if (path === '/api/lost-found') {
+                const rows = await db.prepare(`SELECT posts.* FROM lost_found JOIN posts ON posts.id = lost_found.post
+                    WHERE posts.id NOT IN (SELECT id FROM hidden_posts) AND ${visibleAuthor('posts.owner')}
+                    ORDER BY lost_found.resolved, posts.created DESC, posts.id DESC LIMIT 100`).all(owner, owner);
+                return { data: await postViews(rows, owner) };
             }
             if (path === '/api/my-posts') {
                 const rows = await db.prepare('SELECT * FROM posts WHERE owner = ? AND anonymous = 0 AND id NOT IN (SELECT id FROM hidden_posts) ORDER BY created DESC, id DESC LIMIT 100').all(owner);
@@ -291,7 +303,7 @@ export async function createCommunity(db, approvedStudent) {
             }
         }
 
-        const parts = /^\/api\/posts\/([a-f0-9-]{36})\/(like|save|vote|comments|report|delete|edit|repost)$/.exec(path);
+        const parts = /^\/api\/posts\/([a-f0-9-]{36})\/(like|save|vote|comments|report|delete|edit|repost|resolve-listing)$/.exec(path);
         if (parts) {
             const [, id, action] = parts;
             if (method === 'GET' && action === 'comments') {
@@ -319,7 +331,12 @@ export async function createCommunity(db, approvedStudent) {
             return db.transaction(async () => {
                 const post = await postById(id, owner, true);
                 if (!post) return missing;
-                if (action === 'repost') {
+                if (action === 'resolve-listing') {
+                    if (post.owner !== owner) return { status: 403, error: 'Only the author can change this listing’s status.' };
+                    if (typeof input?.resolved !== 'boolean') return invalid;
+                    const result = await db.prepare('UPDATE lost_found SET resolved = ? WHERE post = ?').run(Number(input.resolved), id);
+                    if (!result.changes) return missing;
+                } else if (action === 'repost') {
                     if (typeof input?.enabled !== 'boolean') return invalid;
                     if (input.enabled) {
                         const inserted = await db.prepare('INSERT INTO reposts VALUES (?, ?, ?) ON CONFLICT DO NOTHING').run(owner, id, now);
@@ -328,7 +345,7 @@ export async function createCommunity(db, approvedStudent) {
                     else await db.prepare('DELETE FROM reposts WHERE owner = ? AND post = ?').run(owner, id);
                 } else if (action === 'edit') {
                     if (post.owner !== owner) return { status: 403, error: 'Only the author can edit this post.' };
-                    if (typeof input?.text !== 'string' || input.text.trim().length > 3000 || (!input.text.trim() && !post.media)) return invalid;
+                    if (typeof input?.text !== 'string' || input.text.trim().length > 3000 || (!input.text.trim() && (!post.media || await db.prepare('SELECT 1 FROM lost_found WHERE post = ?').get(id)))) return invalid;
                     await db.prepare('UPDATE posts SET body = ? WHERE id = ?').run(input.text.trim(), id);
                     post.body = input.text.trim();
                 } else if (action === 'comments') {
@@ -451,13 +468,19 @@ export async function createCommunity(db, approvedStudent) {
         if (path === '/api/feed') {
             const body = text(input?.text, 3000);
             const options = input?.poll;
+            const listingKind = input?.listingKind;
+            if (listingKind != null && (!['lost', 'found'].includes(listingKind) || !body || options != null || input.anonymous === true ||
+                (input.file && !String(input.file.type).startsWith('image/')))) return invalid;
             if ((!body && !(input?.file && typeof input.text === 'string' && !input.text.trim())) || (options != null && (!Array.isArray(options) || options.length !== 2 ||
                 options.some(option => !text(option, 160)) || text(options[0], 160) === text(options[1], 160) || input.file))) return invalid;
-            const media = input.file ? await upload(input.file) : null;
-            if (input.file && !media) return invalid;
-            const id = randomUUID();
-            await db.prepare('INSERT INTO posts VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, owner, body, Number(input.anonymous === true), JSON.stringify(options?.map(value => value.trim()) ?? null), media, now);
-            return { data: await postView(await postById(id, owner), owner) };
+            return db.transaction(async () => {
+                const media = input.file ? await upload(input.file, Boolean(listingKind)) : null;
+                if (input.file && !media) return invalid;
+                const id = randomUUID();
+                await db.prepare('INSERT INTO posts VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, owner, body, Number(input.anonymous === true), JSON.stringify(options?.map(value => value.trim()) ?? null), media, now);
+                if (listingKind) await db.prepare('INSERT INTO lost_found (post, kind) VALUES (?, ?)').run(id, listingKind);
+                return { data: await postView(await postById(id, owner), owner) };
+            });
         }
         if (path === '/api/stories') {
             if (input?.action === 'repost') {

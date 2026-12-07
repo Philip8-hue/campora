@@ -25,6 +25,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const feed = document.querySelector(".feed-section");
     const storiesList = document.querySelector(".stories-list");
     const storyUpload = document.getElementById("storyUpload");
+    const lostFoundList = document.getElementById("lost-found-list");
+    const lostFoundStatus = document.getElementById("lost-found-status");
+
+    async function loadLostFound() {
+        try {
+            const listings = await campusApi("lost-found");
+            lostFoundList.replaceChildren(...listings.map(listing => renderPost(listing, true)));
+            lostFoundStatus.textContent = listings.length ? "" : "No lost or found items have been posted yet.";
+        } catch (error) {
+            lostFoundStatus.textContent = "Could not load Lost & Found. Open Explore to try again.";
+            campusError(error);
+        }
+    }
+
+    document.querySelectorAll('[data-nav="explore"]').forEach(link => link.addEventListener("click", loadLostFound));
+    document.querySelectorAll("[data-listing-kind]").forEach(button => {
+        button.addEventListener("click", () => openComposer(button.dataset.listingKind));
+    });
 
 
 
@@ -35,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const isConfession = mode === "confession";
         const isPoll = mode === "poll";
+        const listingKind = mode === "lost" || mode === "found" ? mode : null;
 
         const overlay = document.createElement("div");
         overlay.className = "composer-modal-overlay";
@@ -45,7 +64,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 <header class="composer-modal-header">
                     <h2 id="composerTitle">
-                        ${isConfession ? "Create an anonymous post" :
+                        ${listingKind ? (listingKind === "lost" ? "Post a lost item" : "Post a found item") :
+                          isConfession ? "Create an anonymous post" :
                           isPoll ? "Create a campus poll" : "Create post"}
                     </h2>
                     <button type="button" class="composer-close"
@@ -61,10 +81,11 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
                     </div>
 
-                    <textarea class="composer-textarea"
-                        placeholder="${isPoll ? "Ask your campus a question..." :
+                    ${listingKind ? '<label for="listing-description">Describe the item and where and when you last saw it.</label>' : ''}
+                    <textarea class="composer-textarea" ${listingKind ? 'id="listing-description" required' : ''}
+                        placeholder="${listingKind ? "Leave personal contact details out. Students can reach you on Campora." : isPoll ? "Ask your campus a question..." :
                           "What's happening on campus? Share it with everyone..."}"
-                        aria-label="Write your post" maxlength="3000"></textarea>
+                        ${listingKind ? '' : 'aria-label="Write your post"'} maxlength="3000"></textarea>
 
                     ${isPoll ? `
                         <input class="poll-input" placeholder="First option" aria-label="First option" maxlength="160" required>
@@ -74,13 +95,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     ${!isPoll ? `
                         <div class="composer-media-preview"></div>
                         <label class="composer-upload">
-                            <span>Add photos or videos</span>
+                            <span>${listingKind ? "Add a photo" : "Add photos or videos"}</span>
                             <input class="composer-file" type="file"
-                                accept="image/*,video/*" hidden>
+                                accept="${listingKind ? 'image/*' : 'image/*,video/*'}" hidden>
                         </label>
                     ` : ""}
 
-                    ${!isConfession ? `
+                    ${!isConfession && !listingKind ? `
                         <label class="composer-anonymous">
                             <input type="checkbox" class="anonymous-check">
                             Post anonymously
@@ -88,7 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     ` : ""}
 
                     <button type="submit" class="composer-publish">
-                        ${isPoll ? "Publish poll" : "Post"}
+                        ${listingKind ? "Publish listing" : isPoll ? "Publish poll" : "Post"}
                     </button>
                 </form>
             </section>
@@ -134,10 +155,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!selectedFile) return;
 
             if (!selectedFile.type.startsWith("image/") &&
-                !selectedFile.type.startsWith("video/")) {
+                (listingKind || !selectedFile.type.startsWith("video/"))) {
                 selectedFile = null;
                 fileInput.value = "";
-                preview.textContent = "Please select an image or video.";
+                preview.textContent = listingKind ? "Choose an image." : "Choose an image or video.";
                 return;
             }
 
@@ -169,8 +190,8 @@ document.addEventListener("DOMContentLoaded", () => {
             event.preventDefault();
 
             const text = textarea.value.trim();
-            if (!text && !selectedFile) {
-                textarea.setCustomValidity("Write a post or attach a photo or video.");
+            if (!text && (listingKind || !selectedFile)) {
+                textarea.setCustomValidity(listingKind ? "Describe the item before publishing." : "Write a post or attach a photo or video.");
                 textarea.reportValidity();
                 return;
             }
@@ -188,11 +209,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             campusAction(form.querySelector('[type="submit"]'), async () => {
                 const saved = await campusApi("feed", {
-                    text, anonymous, file: await campusUpload(selectedFile), poll: pollData?.options
+                    text, anonymous, file: await campusUpload(selectedFile), poll: pollData?.options, listingKind
                 });
                 renderPost(saved);
                 applyFeedFilter();
                 closeComposer();
+                if (listingKind) await loadLostFound();
             });
         });
     }
@@ -254,6 +276,25 @@ document.addEventListener("DOMContentLoaded", () => {
             tag.className = "post-tag";
             tag.textContent = "Anonymous Post";
             post.append(tag);
+        }
+
+        if (record.listing) {
+            const tag = document.createElement("span");
+            tag.className = "post-tag lost-found-tag";
+            const kind = record.listing.kind === "lost" ? "Lost item" : "Found item";
+            const setStatus = () => { tag.textContent = kind + (record.listing.resolved ? " · Resolved" : ""); };
+            setStatus();
+            post.append(tag);
+            if (record.own) {
+                const label = () => record.listing.resolved ? "Reopen listing" : "Mark resolved";
+                const button = campusButton(label(), async () => {
+                    const updated = await campusApi("posts/" + id + "/resolve-listing", { resolved: !record.listing.resolved });
+                    record.listing = updated.listing;
+                    setStatus();
+                    button.textContent = label();
+                });
+                post.append(button);
+            }
         }
 
         post.append(content);
@@ -515,6 +556,7 @@ function connectPostActions(post, record) {
                 if (item.dataset.postId === record.id) item.remove();
             });
             await window.refreshCampusFeed();
+            if (record.listing && lostFoundList.closest(".tab-page").classList.contains("active")) await loadLostFound();
         }));
         if (!record.own && record.authorId) {
             for (const [kind, label] of [["mute", "Mute posts from "], ["block", "Block "]]) {
@@ -723,9 +765,6 @@ function connectPostActions(post, record) {
 
     document.getElementById("createPostBtn")
         ?.addEventListener("click", () => openComposer());
-    document.getElementById("mobileCreatePost")
-        ?.addEventListener("click", () => openComposer());
-
     document.querySelector("[data-create-post]")?.addEventListener("click", () => openComposer());
     document.getElementById("composerPrompt")
         ?.addEventListener("click", () => openComposer());
