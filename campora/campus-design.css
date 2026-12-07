@@ -584,14 +584,12 @@ dialog.story-viewer {
     letter-spacing: -.035em;
 }
 .social-shell #tab-home .stories-section {
-    padding: 8px 0 4px;
+    padding: 2px 12px 0;
     border: 0;
     border-bottom: 1px solid var(--border);
     background: transparent;
-    margin-bottom: 9px;
+    margin: 0;
 }
-.social-shell #tab-home .stories-section .section-heading { margin: 0 0 2px; }
-.social-shell #tab-home .stories-section h2 { font-size: .92rem; }
 .social-shell #tab-home .stories-list { display: flex; overflow-x: auto; padding: 5px 3px 9px; gap: 13px !important; }
 .social-shell #tab-home .story-card {
     display: flex;
@@ -617,7 +615,22 @@ dialog.story-viewer {
     background: var(--social-paper);
     box-shadow: none;
 }
-.social-shell #tab-home .story-thumbnail { border-radius: 50%; }
+.social-shell #tab-home .story-thumbnail {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface-hover);
+    color: var(--social-ink);
+    font-weight: 750;
+}
+.social-shell #tab-home .story-thumbnail img { position: absolute; inset: 0; }
+.social-shell #tab-home .story-name {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
 .social-shell #tab-home .add-story-icon {
     display: grid;
     place-items: center;
@@ -810,7 +823,7 @@ dialog.story-viewer {
     .social-shell #tab-home .stories-section .section-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .social-shell #tab-home .stories-list { padding: 2px 2px 4px; }
     .social-shell #tab-home .story-card { flex-basis: 65px; gap: 4px; }
-    .social-shell #tab-home :is(.story-ring, .add-story-icon) { width: 47px; height: 47px; }
+    .social-shell #tab-home :is(.story-ring, .add-story-icon) { width: 54px; height: 54px; }
     .social-shell #tab-home .composer.card { margin-bottom: 12px; }
     .social-shell #tab-home .composer-top { display: none; }
     .social-shell #tab-home .composer-actions { flex-wrap: wrap; gap: 0; padding: 0 5px !important; border: 0; }
@@ -894,10 +907,6 @@ body.social-shell.dark-mode {
 .social-shell #tab-home .feed-masthead { margin: 0; overflow: visible; isolation: auto; }
 .social-shell #tab-home .campus-feed-title { padding: 12px 16px 4px; font-size: 1.4rem; }
 .timeline-controls {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: stretch;
     border-bottom: 1px solid var(--border);
 }
 .timeline-controls .feed-filters { display: flex; flex-wrap: nowrap; gap: 0; }
@@ -919,33 +928,6 @@ body.social-shell.dark-mode {
     border-bottom-color: var(--social-accent) !important;
     color: var(--social-ink) !important;
 }
-.social-shell #tab-home .timeline-controls .stories-section { margin: 0; padding: 0; border: 0; }
-.timeline-controls .stories-section summary {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 0 9px;
-    border-inline-start: 1px solid var(--border);
-    color: var(--social-accent);
-    cursor: pointer;
-    list-style: none;
-    font-size: .78rem;
-    font-weight: 700;
-}
-.timeline-controls .stories-section summary::-webkit-details-marker { display: none; }
-.social-shell #tab-home .timeline-controls .stories-list {
-    position: absolute;
-    inset: calc(100% + 4px) 4px auto auto;
-    z-index: 35;
-    width: min(370px, calc(100% - 8px));
-    padding: 8px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: var(--social-paper);
-    box-shadow: 0 8px 22px #0003;
-}
-.social-shell #tab-home .timeline-controls details:not([open]) > .stories-list { display: none; }
 .social-shell #tab-home .composer.card { margin: 0; border-width: 0 0 1px !important; border-radius: 0 !important; }
 .social-shell #tab-home .post.card {
     border-bottom: 1px solid var(--border) !important;
@@ -1185,19 +1167,6 @@ body.social-shell.dark-mode {
 }
 
 /* Story status and full-screen viewer */
-.timeline-controls .stories-section summary { gap: 4px; }
-.story-unseen-count {
-    min-width: 17px;
-    padding-inline: 3px;
-    border-radius: 999px;
-    background: var(--social-accent);
-    color: var(--social-paper);
-    text-align: center;
-    font-size: .65rem;
-    line-height: 17px;
-    font-variant-numeric: tabular-nums;
-}
-.story-unseen-count[hidden] { display: none; }
 .social-shell #tab-home .own-story .story-ring { border: 1px solid var(--muted); }
 .social-shell #tab-home .story-unseen .story-ring { border: 3px solid var(--social-ring); padding: 2px; }
 .social-shell #tab-home .story-thumbnail { border-color: var(--social-paper); }

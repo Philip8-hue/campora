@@ -232,8 +232,12 @@ export async function createCommunity(db, approvedStudent) {
                     EXISTS (SELECT 1 FROM story_views WHERE story_views.story = stories.id AND story_views.viewer = ?) AS seen FROM stories
                     JOIN media ON media.id = stories.media LEFT JOIN story_captions ON story_captions.id = stories.id
                     WHERE created > ? AND ${visibleAuthor('stories.owner')} ORDER BY created DESC, stories.id DESC LIMIT 100`).all(owner, now - 86_400_000, owner, owner);
-                const stories = await Promise.all(rows.map(async row => ({ id: row.id, type: row.type, url: mediaUrl(row.media), own: row.owner === owner,
-                    seen: row.owner === owner || Boolean(row.seen), caption: row.caption || '', author: (await profile(row.owner)).name || 'Anchor student' })));
+                const stories = await Promise.all(rows.map(async row => {
+                    const author = await profile(row.owner);
+                    return { id: row.id, type: row.type, url: mediaUrl(row.media), own: row.owner === owner,
+                        seen: row.owner === owner || Boolean(row.seen), caption: row.caption || "",
+                        author: author.name || "Anchor student", picture: mediaUrl(author.picture) };
+                }));
                 const shares = await db.prepare(`SELECT story_reposts.story, profiles.name, story_reposts.owner
                     FROM story_reposts LEFT JOIN profiles ON profiles.id = story_reposts.owner
                     WHERE ${visibleAuthor('story_reposts.owner')} ORDER BY story_reposts.created DESC LIMIT 100`).all(owner, owner);

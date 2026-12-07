@@ -126,22 +126,21 @@
                 
                 <header class="feed-masthead">
                     <h1 class="campus-feed-title">Campus feed</h1>
+                    <section class="stories-section" aria-label="Campus stories">
+                        <div class="stories-list">
+                            <label class="story-card add-story">
+                                <input type="file" id="storyUpload" aria-label="Add to your story" accept="image/*,video/*">
+                                <span class="add-story-icon" aria-hidden="true">+</span>
+                                <span>Your story</span>
+                            </label>
+                        </div>
+                    </section>
                     <div class="timeline-controls">
                         <div class="feed-filters" role="group" aria-label="Filter campus feed">
                             <button type="button" class="filter-chip active" data-feed-view="all" aria-pressed="true">All posts</button>
                             <button type="button" class="filter-chip" data-feed-view="following" aria-pressed="false">Following</button>
                             <button type="button" class="filter-chip" data-feed-view="anonymous" aria-pressed="false">Anonymous</button>
                         </div>
-                        <details class="stories-section">
-                            <summary><span>Stories</span><span id="storyUnseenCount" class="story-unseen-count" aria-hidden="true" hidden></span></summary>
-                            <div class="stories-list" aria-label="Campus stories">
-                                <label class="story-card add-story">
-                                    <input type="file" id="storyUpload" accept="image/*,video/*">
-                                    <span class="add-story-icon">+</span>
-                                    <span>Add story</span>
-                                </label>
-                            </div>
-                        </details>
                     </div>
                 </header>
 

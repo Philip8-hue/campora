@@ -619,9 +619,14 @@ function connectPostActions(post, record) {
         reportButton.textContent = "Report post";
 
         reportButton.addEventListener("click", async () => {
-            if (!record) return;
+            if (reportButton.disabled) return;
+            reportButton.disabled = true;
             try { await campusApi("posts/" + record.id + "/report", {}); }
-            catch (error) { campusError(error); return; }
+            catch (error) {
+                reportButton.disabled = false;
+                campusError(error);
+                return;
+            }
             reportButton.textContent = "Report submitted";
         });
 
@@ -662,7 +667,7 @@ function connectPostActions(post, record) {
                     document.querySelectorAll("[data-post-id]").forEach(item => {
                         if (item.dataset.authorId === record.authorId) item.remove();
                     });
-                    await window.refreshCampusFeed();
+                    await Promise.all([window.refreshCampusFeed(), refreshStories()]);
                 });
                 if (kind === "block") action.classList.add("post-menu-danger");
                 menu.append(action);
@@ -704,18 +709,12 @@ function connectPostActions(post, record) {
     let storyItems = [];
     let storyRequest = 0;
     const openedStories = new Set();
-    const storySummary = storiesList.closest("details").querySelector("summary");
-    const unseenCount = document.getElementById("storyUnseenCount");
 
     function storyIsUnseen(story) {
         return !story.own && !story.seen && !openedStories.has(story.id);
     }
 
     function updateStoryRings() {
-        const unseen = new Set(storyItems.filter(storyIsUnseen).map(story => story.id));
-        unseenCount.textContent = unseen.size;
-        unseenCount.hidden = !unseen.size;
-        storySummary.setAttribute("aria-label", unseen.size ? "Stories, " + unseen.size + " unseen" : "Stories");
         for (const card of storiesList.querySelectorAll("[data-story-index]")) {
             const story = storyItems[Number(card.dataset.storyIndex)];
             const label = card.querySelector(".story-name").textContent;
@@ -748,18 +747,16 @@ function connectPostActions(post, record) {
         const thumbnail = document.createElement("span");
         thumbnail.className = "story-thumbnail";
 
-        const video = story.type.startsWith("video/");
-        const thumb = document.createElement(video ? "video" : "img");
-        thumb.src = story.url;
-        if (video) {
-            thumb.muted = true;
-            thumb.playsInline = true;
-            thumb.preload = "metadata";
-        } else {
-            thumb.alt = "";
-            thumb.loading = "lazy";
+        thumbnail.textContent = story.author.trim().split(/\s+/).slice(0, 2)
+            .map(word => [...word][0]).join("").toUpperCase();
+        if (story.picture) {
+            const avatar = document.createElement("img");
+            avatar.src = story.picture;
+            avatar.alt = "";
+            avatar.loading = "lazy";
+            avatar.addEventListener("error", () => avatar.remove(), { once: true });
+            thumbnail.append(avatar);
         }
-        thumbnail.append(thumb);
         ring.append(thumbnail);
 
         const label = document.createElement("span");
@@ -913,7 +910,7 @@ function connectPostActions(post, record) {
             viewer.remove();
             const replacement = [...storiesList.querySelectorAll("[data-story-index]")]
                 .find(card => storyItems[Number(card.dataset.storyIndex)].id === openedId);
-            (trigger.isConnected ? trigger : replacement || storySummary).focus();
+            (trigger.isConnected ? trigger : replacement || storyUpload).focus();
         }, { once: true });
         document.body.append(viewer);
         showCurrentStory();
@@ -935,8 +932,8 @@ function connectPostActions(post, record) {
         updateStoryRings();
     }
     refreshStories().catch(campusError);
-    storySummary.parentElement.addEventListener("toggle", () => {
-        if (storySummary.parentElement.open) refreshStories().catch(campusError);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshStories().catch(campusError);
     });
 
     storyUpload?.addEventListener("change", () => {
