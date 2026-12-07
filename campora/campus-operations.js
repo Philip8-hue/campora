@@ -252,6 +252,7 @@ function refreshCampusOperations(tab) {
 }
 
 document.getElementById("adminLink").hidden = !window.camporaModerator;
+document.getElementById("settingsAdminLink").hidden = !window.camporaModerator;
 refreshCampusOperations("home");
 setInterval(() => {
     if (!document.hidden && document.getElementById("tab-live").classList.contains("active")) loadBroadcasts().catch(campusError);

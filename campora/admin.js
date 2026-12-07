@@ -71,8 +71,9 @@ async function loadModeration() {
     if (!records.messageReports.length) messageReports.textContent = "No message reports to review.";
     const streams = document.getElementById("moderatorBroadcasts");
     streams.replaceChildren(...broadcast.rooms.map(room => {
-        const row = listingRow({ title: room.title });
-        row.append(campusButton("End broadcast", async () => {
+        const count = room.viewers || 0;
+        const row = listingRow({ title: room.title, details: count + (count === 1 ? " viewer" : " viewers") });
+        row.append(campusButton("End stream", async () => {
             await campusApi("broadcast", { action: "end", id: room.id });
             await loadModeration();
         }));

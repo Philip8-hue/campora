@@ -505,16 +505,19 @@
             <!-- ============================================== -->
             <div id="tab-settings" class="tab-page">
                 <div class="section-heading">
-                    <h2>Settings & Preferences</h2>
-                    <span>Appearance and campus information</span>
+                    <h2>Settings</h2>
                 </div>
 
                 <div class="settings-grid">
 
                     <div class="settings-panel">
                         <div class="settings-group">
-                            <h3>Theme & Appearance</h3>
-                            <p>Choose between light mode and dark mode for low-light hostel study nights.</p>
+                            <h3>Account</h3>
+                            <p>Anchor University, Lagos</p>
+                            <button type="button" class="auth-secondary" data-nav="profile">Manage profile</button>
+                        </div>
+                        <div class="settings-group">
+                            <h3>Appearance</h3>
                             <div class="settings-row">
                                 <span>Dark Mode</span>
                                 <label class="toggle-switch">
@@ -525,12 +528,13 @@
                         </div>
 
                         <div class="settings-group">
-                            <h3>Campus Affiliation</h3>
-                            <p>Anchor University, Lagos</p>
+                            <h3>Notifications</h3>
+                            <button type="button" class="auth-secondary" data-nav="notifications">Manage phone notifications</button>
                         </div>
 
                         <div class="settings-group">
-                            <h3>Muted and blocked accounts</h3>
+                            <h3>Privacy and safety</h3>
+                            <h4>Muted and blocked accounts</h4>
                             <p>Manage whose posts you see and who can contact you.</p>
                             <div id="peoplePreferences"></div>
                         </div>
@@ -539,11 +543,21 @@
                             <p>Choose Post anonymously in the composer to hide your name from other students.</p>
                         </div>
                         <div class="settings-group">
-                            <h3>Campora policies</h3>
+                            <h3>Bookmarks</h3>
+                            <button type="button" class="auth-secondary" data-nav="saved">Open saved posts</button>
+                        </div>
+                        <div class="settings-group">
+                            <h3>About Campora</h3>
                             <ul class="anchor-resources">
                                 <li><a href="/privacy">Privacy policy</a></li>
                                 <li><a href="/rules">Community rules</a></li>
                             </ul>
+                        </div>
+                        <div class="settings-group">
+                            <a href="/admin" id="settingsAdminLink" class="auth-secondary" hidden>Admin workspace</a>
+                            <form action="/auth/logout" method="post">
+                                <button type="submit" class="auth-secondary">Sign out</button>
+                            </form>
                         </div>
                     </div>
                 </div>
