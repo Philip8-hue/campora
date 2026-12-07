@@ -24,10 +24,10 @@
         <section class="auth-content" aria-labelledby="auth-title">
             <h1 id="auth-title">Sign in to Campora</h1>
             <p id="auth-local" hidden>Start the Campora server, then <a href="http://localhost:3000/signin">open the local sign-in page</a>.</p>
-            <p id="auth-instructions">Enter your @student.aul.edu.ng email and password.</p>
+            <p id="auth-instructions">Enter your Anchor University student email and your Campora password.</p>
             <form id="auth-login" method="post" action="/auth/login">
                 <label for="login-email">Email address</label>
-                <input id="login-email" name="email" type="email" autocomplete="username" placeholder="you@student.aul.edu.ng" maxlength="254" required>
+                <input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required>
                 <label class="auth-next-label" for="login-password">Password</label>
                 <input id="login-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
                 <div class="auth-actions">

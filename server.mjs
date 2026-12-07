@@ -274,7 +274,7 @@ export async function createCamporaServer({ databasePath, databaseUrl, origin, s
             return json(res, 400, { error: 'Enter a valid email address.' });
         }
         if (!approvedStudent(email)) {
-            return json(res, 403, { error: 'Use your @student.aul.edu.ng email address.' });
+            return json(res, 403, { error: 'Enter the student email address issued by Anchor University.' });
         }
 
         const password = input?.password;
